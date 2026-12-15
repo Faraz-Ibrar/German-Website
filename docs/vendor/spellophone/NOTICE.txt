@@ -1,0 +1,11 @@
+Spellophone v0.2.1 by Spelling Creator, licensed under GPL-3.0-or-later.
+See LICENSE in this directory.
+
+The browser build, WebAssembly engine, core data and German/English
+dictionaries are from @spelling-creator/spellophone@0.2.1.
+
+Corresponding source and build scripts:
+https://github.com/Spelling-Creator/spellophone/tree/v0.2.1
+
+Build guide:
+https://spellophone.spellingcreator.org/project/building

@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8faf5">
+  <meta name="description" content="Turn your German A1 Anki reviews into daily revision, German audio and translation practice.">
+  <title>Deutsch Daily | German A1 Practice</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script defer src="./anki-core.js"></script>
+  <script defer src="./content.js"></script>
+  <script defer src="./lessons.js"></script>
+  <script defer src="./model.js"></script>
+  <script defer src="./dictionary.js"></script>
+  <script defer src="./speech.js"></script>
+  <script defer src="./revision-data.js"></script>
+  <script defer src="./revision.js"></script>
+  <script defer src="./app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to practice</a>
+  <header class="top">
+    <div class="wrap top-inner">
+      <a class="brand" href="#today">
+        <span class="mark" data-icon="book"></span>
+        <span>Deutsch <em>Daily</em><small>GERMAN A1 PRACTICE</small></span>
+      </a>
+      <nav aria-label="Main navigation">
+        <a href="#today" data-route="today"><span data-icon="home"></span>Practice</a>
+        <a href="#plan" data-route="plan"><span data-icon="calendar"></span>Study plan</a>
+        <a href="./vocabulary.html">Vocabulary</a>
+        <a href="#progress" data-route="progress"><span data-icon="chart"></span>Progress</a>
+      </nav>
+      <button class="icon-btn settings-button" type="button" data-action="settings" aria-label="Settings" title="Settings">
+        <span data-icon="settings"></span>
+      </button>
+    </div>
+  </header>
+  <main id="main" class="wrap main" tabindex="-1"></main>
+  <footer class="wrap footer"><span>Deutsch Daily · German A1</span><span>Practice saved in this browser</span></footer>
+  <dialog id="dialog" aria-labelledby="dialog-title"></dialog>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <noscript>Enable JavaScript to revise your cards and start your daily practice.</noscript>
+</body>
+</html>
