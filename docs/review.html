@@ -15,6 +15,7 @@
   <script defer src="./vocabulary-topics.js"></script>
   <script defer src="./vocab-entries.js"></script>
   <script defer src="./srs-core.js"></script>
+  <script defer src="./sync-core.js"></script>
   <script defer src="./review.js"></script>
 </head>
 <body>
@@ -45,7 +46,25 @@
       </details>
       <div class="sync-panel stack">
         <h2>Sync phone ↔ laptop</h2>
-        <p class="muted">Your progress is saved in this browser only, so phone and laptop each have their own copy. Until automatic cloud sync is set up, move it manually: <strong>Export</strong> here, then <strong>Import</strong> on the other device. Importing merges word by word — whichever device reviewed a word later wins, so nothing newer is lost.</p>
+        <h3>Automatic sync (private code)</h3>
+        <p class="muted">Connect both devices to your own free Cloudflare Worker with the same private sync code, and progress syncs by itself — when this page opens, and a few seconds after you finish grading cards. <strong>Your sync code is the password:</strong> anyone who has it (and your Worker URL) can read and overwrite your progress, so keep it somewhere safe and never post it publicly. One-time setup instructions are in the <code>sync-worker</code> folder of the GitHub repo.</p>
+        <div class="cloud-sync-fields">
+          <label>Worker URL
+            <input type="url" id="cloud-url" placeholder="https://deutsch-daily-sync.your-name.workers.dev" autocomplete="off" spellcheck="false">
+          </label>
+          <label>Private sync code
+            <input type="text" id="cloud-code" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX" autocomplete="off" spellcheck="false">
+          </label>
+        </div>
+        <div class="actions">
+          <button class="btn" type="button" id="cloud-generate">Generate my sync code</button>
+          <button class="btn primary" type="button" id="cloud-connect">Connect &amp; sync now</button>
+          <button class="btn" type="button" id="cloud-disconnect" hidden>Disconnect</button>
+        </div>
+        <p class="muted small">First device: generate a code, paste your Worker URL, then Connect. Second device: paste the <em>same</em> Worker URL and the <em>same</em> code, then Connect — the two copies merge word by word, later review wins.</p>
+        <p class="status" role="status" aria-live="polite" id="cloud-status"></p>
+        <h3>Manual sync (backup)</h3>
+        <p class="muted">No cloud needed: <strong>Export</strong> here, then <strong>Import</strong> on the other device. Importing merges word by word — whichever device reviewed a word later wins, so nothing newer is lost.</p>
         <div class="actions">
           <button class="btn" type="button" id="sync-export">Export progress (download)</button>
           <button class="btn" type="button" id="sync-copy">Copy sync code</button>

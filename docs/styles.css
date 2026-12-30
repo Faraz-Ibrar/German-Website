@@ -432,3 +432,8 @@ dialog .dialog-head { position: sticky; top: 0; z-index: 1; padding: 15px 19px; 
 }
 .forms-table thead th:first-child { width: auto; }
 .forms-table thead th:last-child { width: auto; text-align: left; }
+.cloud-sync-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.cloud-sync-fields label { display: grid; gap: .4rem; font-weight: 650; }
+.cloud-sync-fields input { width: 100%; }
+.sync-panel h3 { font-size: 1.05rem; }
+@media (max-width: 650px) { .cloud-sync-fields { grid-template-columns: 1fr; } }

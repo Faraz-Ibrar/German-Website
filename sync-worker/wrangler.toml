@@ -1,0 +1,13 @@
+# Deutsch Daily private sync Worker.
+# Only needed for the Wrangler CLI route (see README.md). The dashboard
+# route does not use this file.
+name = "deutsch-daily-sync"
+main = "worker.js"
+compatibility_date = "2025-01-01"
+
+# Create the namespace first:
+#   npx wrangler kv namespace create SYNC_KV
+# then paste the id it prints below.
+[[kv_namespaces]]
+binding = "SYNC_KV"
+id = "REPLACE_WITH_YOUR_KV_NAMESPACE_ID"

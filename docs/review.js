@@ -203,12 +203,14 @@
       session.queue = srs.requeueAfter(session.queue, session.index, entry, srs.SUPER_HARD_SPACING);
     } else return;
     saveState();
+    scheduleCloudSync();
     session.index += 1;
     session.revealed = false;
     card();
   }
 
   function summary() {
+    if (cloudConfig) cloudSync('after session');
     const totals = srs.stats(selectedEntries(), state);
     const counts = session ? session.counts : { superHard: 0, repeat: 0, days: {} };
     const daySummary = Object.keys(counts.days).sort((a, b) => a - b)
@@ -251,11 +253,14 @@
   /* ---- Manual sync bridge (export / import) ---- */
   const syncStatus = document.querySelector('#sync-status');
   function setSyncStatus(text) { if (syncStatus) syncStatus.textContent = text; }
-  function exportPayload() {
-    return JSON.stringify({
+  function progressPayload() {
+    return {
       app: 'deutsch-daily-srs', version: 1,
       exportedAt: new Date().toISOString(), state, selection
-    });
+    };
+  }
+  function exportPayload() {
+    return JSON.stringify(progressPayload());
   }
   document.querySelector('#sync-export')?.addEventListener('click', () => {
     const blob = new Blob([exportPayload()], { type: 'application/json' });
@@ -322,5 +327,168 @@
     importFromText(text, 'pasted code');
   });
 
+  /* ---- Automatic cloud sync (private code + own Cloudflare Worker) ----
+   * Pull remote -> merge word by word (later review wins) -> save local
+   * -> push merged back. Sync never blocks studying: failures only set
+   * a status line, local progress is always kept. */
+  const syncCore = window.DD_SYNC;
+  const CLOUD_KEY = 'deutsch-daily-cloud-sync-v1';
+  const cloudUrlInput = document.querySelector('#cloud-url');
+  const cloudCodeInput = document.querySelector('#cloud-code');
+  const cloudStatus = document.querySelector('#cloud-status');
+  const cloudDisconnectBtn = document.querySelector('#cloud-disconnect');
+  let cloudConfig = null;
+  try {
+    const parsed = JSON.parse(localStorage.getItem(CLOUD_KEY) || 'null');
+    if (parsed && parsed.url && parsed.code) cloudConfig = parsed;
+  } catch { /* not connected */ }
+  let cloudSyncTimer = null;
+  let cloudSyncRunning = false;
+  let cloudDirty = false;
+
+  function setCloudStatus(text) { if (cloudStatus) cloudStatus.textContent = text; }
+  function saveCloudConfig() {
+    try {
+      if (cloudConfig) localStorage.setItem(CLOUD_KEY, JSON.stringify(cloudConfig));
+      else localStorage.removeItem(CLOUD_KEY);
+    } catch { /* storage blocked */ }
+    if (cloudDisconnectBtn) cloudDisconnectBtn.hidden = !cloudConfig;
+  }
+  function lastSyncedText() {
+    if (!cloudConfig || !cloudConfig.lastSyncedAt) return '';
+    return ' Last synced ' + new Date(cloudConfig.lastSyncedAt).toLocaleString() + '.';
+  }
+  function reflectCloudConfig() {
+    if (cloudConfig) {
+      if (cloudUrlInput) cloudUrlInput.value = cloudConfig.url;
+      if (cloudCodeInput) cloudCodeInput.value = cloudConfig.code;
+      setCloudStatus('Connected to your Worker. Progress syncs automatically.' + lastSyncedText());
+    }
+    saveCloudConfig();
+  }
+
+  async function cloudFetch(method, body, keepalive) {
+    const response = await fetch(cloudConfig.url + '/progress', {
+      method,
+      keepalive: !!keepalive,
+      headers: {
+        'X-Sync-Code': syncCore.normalizeSyncCode(cloudConfig.code),
+        ...(body ? { 'Content-Type': 'application/json' } : {})
+      },
+      ...(body ? { body: JSON.stringify(body) } : {})
+    });
+    let data = null;
+    try { data = await response.json(); } catch { /* non-JSON reply */ }
+    return { status: response.status, data };
+  }
+
+  function plainSyncError(error) {
+    if (error && error.name === 'TypeError') {
+      return 'Could not reach your Worker — check the Worker URL and your internet. ' +
+        'Your progress is safe on this device and will sync later.';
+    }
+    return 'Sync failed (' + (error && error.message ? error.message : 'unknown error') +
+      '). Your progress is safe on this device.';
+  }
+
+  async function cloudSync(reason) {
+    if (!cloudConfig || cloudSyncRunning) return;
+    cloudSyncRunning = true;
+    try {
+      const pulled = await cloudFetch('GET');
+      let counts = '';
+      if (pulled.status === 200 && pulled.data && pulled.data.payload) {
+        const problem = syncCore.progressPayloadProblem(pulled.data.payload);
+        if (problem) throw new Error('cloud copy is damaged: ' + problem);
+        const result = srs.mergeStates(state, pulled.data.payload.state);
+        state = result.state;
+        saveState();
+        const remoteTopics = pulled.data.payload.selection &&
+          Array.isArray(pulled.data.payload.selection.topics)
+          ? pulled.data.payload.selection.topics : [];
+        if (remoteTopics.length) {
+          selection.topics = [...new Set([...selection.topics, ...remoteTopics])];
+          saveSelection();
+        }
+        counts = ' Merged: ' + result.added + ' new, ' + result.updated +
+          ' updated, ' + result.kept + ' kept from this device.';
+        if (!session) setup();
+      } else if (pulled.status === 404) {
+        counts = ' First sync for this code — uploading this device’s progress.';
+      } else if (pulled.status === 400) {
+        throw new Error('the Worker rejected the sync code — check it matches on both devices');
+      } else {
+        throw new Error('Worker replied ' + pulled.status +
+          (pulled.data && pulled.data.error ? ' (' + pulled.data.error + ')' : ''));
+      }
+      const pushed = await cloudFetch('PUT', { payload: progressPayload() });
+      if (pushed.status !== 200) {
+        throw new Error('upload failed, Worker replied ' + pushed.status +
+          (pushed.data && pushed.data.error ? ' (' + pushed.data.error + ')' : ''));
+      }
+      cloudDirty = false;
+      cloudConfig.lastSyncedAt = new Date().toISOString();
+      saveCloudConfig();
+      setCloudStatus('Synced ✓ (' + reason + ').' + counts + lastSyncedText());
+    } catch (error) {
+      setCloudStatus(plainSyncError(error));
+    } finally {
+      cloudSyncRunning = false;
+    }
+  }
+
+  /* After grading, wait for a pause instead of syncing every card. */
+  function scheduleCloudSync() {
+    if (!cloudConfig) return;
+    cloudDirty = true;
+    clearTimeout(cloudSyncTimer);
+    cloudSyncTimer = setTimeout(() => cloudSync('auto'), 5000);
+  }
+
+  /* Leaving the page: best-effort push of local progress (keepalive
+   * lets the request finish after the tab closes). Pull/merge happens
+   * next visit, and merge rules protect newer records either way. */
+  function pushOnLeave() {
+    if (!cloudConfig || !cloudDirty) return;
+    cloudDirty = false;
+    cloudFetch('PUT', { payload: progressPayload() }, true).catch(() => { /* next visit resyncs */ });
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') pushOnLeave();
+  });
+  window.addEventListener('pagehide', pushOnLeave);
+
+  document.querySelector('#cloud-generate')?.addEventListener('click', () => {
+    const code = syncCore.generateSyncCode(n => crypto.getRandomValues(new Uint8Array(n)));
+    if (cloudCodeInput) { cloudCodeInput.value = code; cloudCodeInput.select(); }
+    setCloudStatus('New sync code generated: ' + code +
+      ' — write it down somewhere safe. It is the password to your progress. ' +
+      'Use the exact same code on your phone.');
+  });
+
+  document.querySelector('#cloud-connect')?.addEventListener('click', async () => {
+    const urlCheck = syncCore.validateWorkerUrl(cloudUrlInput ? cloudUrlInput.value : '');
+    if (urlCheck.error) { setCloudStatus(urlCheck.error); return; }
+    const code = syncCore.normalizeSyncCode(cloudCodeInput ? cloudCodeInput.value : '');
+    const codeProblem = syncCore.syncCodeProblem(code);
+    if (codeProblem) { setCloudStatus(codeProblem); return; }
+    cloudConfig = { url: urlCheck.url, code, lastSyncedAt: null };
+    saveCloudConfig();
+    setCloudStatus('Connecting to your Worker…');
+    await cloudSync('connect');
+  });
+
+  cloudDisconnectBtn?.addEventListener('click', () => {
+    cloudConfig = null;
+    cloudDirty = false;
+    clearTimeout(cloudSyncTimer);
+    saveCloudConfig();
+    if (cloudCodeInput) cloudCodeInput.value = '';
+    setCloudStatus('Disconnected on this device. Your progress stays here and in the cloud; ' +
+      'reconnect with the same URL and code any time.');
+  });
+
+  reflectCloudConfig();
   setup();
+  if (cloudConfig) cloudSync('page open');
 })();
