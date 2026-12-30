@@ -41,8 +41,25 @@
       <div id="review-root"></div>
       <details>
         <summary>How the scheduling works</summary>
-        <p>Each word you grade gets a next-review date. <strong>Again</strong> brings it back in this session and tomorrow. <strong>Hard</strong> returns it soon, <strong>Good</strong> after a growing gap (1 day, then 3 days, then multiplied by your ease factor), and <strong>Easy</strong> after the longest gap. Words that are due are always shown before new words, and new words are introduced gradually inside your session size. Your schedule is saved in this browser only.</p>
+        <p>You choose when each word comes back. <strong>1–8 days</strong> means exactly that: press “3 days” and the word returns in 3 days. <strong>Repeat</strong> brings it back in this same session after 4 other cards — press Repeat again and it waits 8 cards, then 16 — and it is also due tomorrow. <strong>Super hard</strong> brings it back after only 2 other cards, every time, and tomorrow too. Due words are shown before new words. Your schedule is saved in this browser; use the sync buttons below to move it between your phone and laptop.</p>
       </details>
+      <div class="sync-panel stack">
+        <h2>Sync phone ↔ laptop</h2>
+        <p class="muted">Your progress is saved in this browser only, so phone and laptop each have their own copy. Until automatic cloud sync is set up, move it manually: <strong>Export</strong> here, then <strong>Import</strong> on the other device. Importing merges word by word — whichever device reviewed a word later wins, so nothing newer is lost.</p>
+        <div class="actions">
+          <button class="btn" type="button" id="sync-export">Export progress (download)</button>
+          <button class="btn" type="button" id="sync-copy">Copy sync code</button>
+          <button class="btn" type="button" id="sync-import-file-btn">Import from file</button>
+          <input type="file" id="sync-import-file" accept="application/json,.json" hidden>
+        </div>
+        <label class="sync-paste">Or paste a sync code from your other device
+          <textarea id="sync-code" rows="3" placeholder="Paste sync code here"></textarea>
+        </label>
+        <div class="actions">
+          <button class="btn primary" type="button" id="sync-import-code">Import pasted code</button>
+        </div>
+        <p class="status" role="status" aria-live="polite" id="sync-status"></p>
+      </div>
     </section>
   </main>
   <footer class="wrap footer"><span>Deutsch Daily · German A1</span><span>Review schedule saved in this browser</span></footer>

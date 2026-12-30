@@ -34,7 +34,13 @@
       const sortWord = word => name === 'Nouns' ? word.replace(/^(der|die|das)\s+/i, '') : word;
       const group = visible.filter(e => e.category === name).sort((a,b) => a.order != null ? a.order-b.order : name === 'Numbers' ? a.index-b.index : sortWord(a.german).localeCompare(sortWord(b.german),'de'));
       if (!group.length) return '';
-      return `<section class="vocab-group"><h2>${esc(name)} <span class="muted small">${group.length}</span></h2><div class="vocab-scroll"><table class="revision-table"><thead><tr><th scope="col">English</th><th scope="col">German</th><th scope="col">Sound</th></tr></thead><tbody>${group.map(e => `<tr><th scope="row">${esc(e.english)}</th><td><div class="revision-disclosure"><button class="btn" type="button" data-eye="${e.index}" aria-expanded="${open.has(e.index)}" aria-label="${open.has(e.index)?'Hide':'Reveal'} German for ${esc(e.english)}">${open.has(e.index)?'Hide':'Show'}</button><span lang="de" ${open.has(e.index)?'':'hidden'}>${esc(e.german)}</span></div></td><td><button class="btn" type="button" data-sound="${e.index}" aria-label="Play German pronunciation for ${esc(e.english)}">🔊</button></td></tr>`).join('')}</tbody></table></div></section>`;
+      const suffix = topic.value === 'All' ? '' : '&topic=' + encodeURIComponent(topic.value);
+      const formsButton = name === 'Verbs'
+        ? `<a class="btn primary vocab-forms-btn" href="./forms.html?type=verbs${suffix}">View conjugations</a>`
+        : name === 'Adjectives'
+          ? `<a class="btn primary vocab-forms-btn" href="./forms.html?type=adjectives${suffix}">View adjective forms</a>`
+          : '';
+      return `<section class="vocab-group"><div class="vocab-group-head"><h2>${esc(name)} <span class="muted small">${group.length}</span></h2>${formsButton}</div><div class="vocab-scroll"><table class="revision-table"><thead><tr><th scope="col">English</th><th scope="col">German</th><th scope="col">Sound</th></tr></thead><tbody>${group.map(e => `<tr><th scope="row">${esc(e.english)}</th><td><div class="revision-disclosure"><button class="btn" type="button" data-eye="${e.index}" aria-expanded="${open.has(e.index)}" aria-label="${open.has(e.index)?'Hide':'Reveal'} German for ${esc(e.english)}">${open.has(e.index)?'Hide':'Show'}</button><span lang="de" ${open.has(e.index)?'':'hidden'}>${esc(e.german)}</span></div></td><td><button class="btn" type="button" data-sound="${e.index}" aria-label="Play German pronunciation for ${esc(e.english)}">🔊</button></td></tr>`).join('')}</tbody></table></div></section>`;
     }).join('') || '<p class="empty">No words match your search.</p>';
   }
   search.addEventListener('input', render); category.addEventListener('change', render); topic.addEventListener('change', render);

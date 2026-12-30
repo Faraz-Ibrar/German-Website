@@ -48,6 +48,8 @@
   --soft-shadow: 0 12px 34px #18352b08;
   --dialog-shadow: 0 18px 90px #18332b37;
   --card-shadow: 0 8px 22px #243f2e22;
+  --grade-super-bg: #8f2b1d; --grade-super-text: #ffffff;
+  --grade-repeat-bg: #b85c14; --grade-repeat-text: #ffffff;
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
@@ -97,6 +99,8 @@
   --soft-shadow: 0 12px 34px #00000055;
   --dialog-shadow: 0 18px 90px #000000aa;
   --card-shadow: 0 8px 22px #00000066;
+  --grade-super-bg: #b03a26; --grade-super-text: #ffffff;
+  --grade-repeat-bg: #c96a1e; --grade-repeat-text: #ffffff;
 }
 .vocab-kicker { color: var(--brick); font-size: .8rem; font-weight: 700; letter-spacing: .1em; margin-bottom: .5rem; }
 .vocab-library { gap: 1.5rem; grid-template-columns: minmax(0, 1fr); }
@@ -389,3 +393,42 @@ dialog .dialog-head { position: sticky; top: 0; z-index: 1; padding: 15px 19px; 
   .forms-table { min-width: 780px; }
   .review-grades .btn { flex: 1 1 40%; min-width: 0; }
 }
+
+/* Review day-buttons, sync panel, forms table nowrap (Faraz feedback) */
+.review-grades { display: flex; flex-wrap: wrap; gap: 8px; }
+.review-grades .btn {
+  flex: 1 1 96px; min-height: 56px; flex-direction: column; gap: 2px;
+  padding: 10px 8px; font-size: 1rem;
+}
+.review-grades .btn small { font-size: .74rem; font-weight: 550; opacity: .88; }
+.review-grades .grade-super { background: var(--grade-super-bg); border-color: var(--grade-super-bg); color: var(--grade-super-text); flex-basis: 150px; }
+.review-grades .grade-repeat { background: var(--grade-repeat-bg); border-color: var(--grade-repeat-bg); color: var(--grade-repeat-text); flex-basis: 150px; }
+.review-grades .grade-super:hover, .review-grades .grade-repeat:hover { filter: brightness(1.12); }
+.review-grades .grade-day-1 { background: var(--pale-brick); color: var(--brick); border-color: var(--warm-border); }
+.review-grades .grade-day-2 { background: var(--feedback-warm-bg); color: var(--deep); }
+.review-grades .grade-day-7, .review-grades .grade-day-8 { background: var(--light-green); color: var(--green); border-color: var(--soft-border); }
+.review-grades .grade-day-8 { background: var(--primary); color: var(--on-primary); border-color: var(--primary); }
+.sync-panel { border-top: 1px solid var(--line); padding-top: 1.1rem; margin-top: .4rem; }
+.sync-panel h2 { font-size: 1.35rem; }
+.sync-paste { display: grid; gap: .4rem; font-weight: 650; }
+.sync-paste textarea { width: 100%; resize: vertical; }
+.vocab-group-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: .7rem; }
+.vocab-group-head h2 { margin-bottom: 0; }
+.vocab-forms-btn { min-height: 44px; }
+.forms-table { min-width: 1180px; }
+.forms-table-adjectives { min-width: 620px; }
+.forms-table :is(th, td) { white-space: nowrap; overflow-wrap: normal; word-break: keep-all; }
+.forms-table tbody :is(th, td) { padding: 9px 12px; }
+.forms-scroll { -webkit-overflow-scrolling: touch; scrollbar-width: thin; }
+.forms-scroll-hint { margin-top: .45rem; }
+@media (max-width: 650px) {
+  .review-grades .btn { flex: 1 1 30%; min-height: 58px; }
+  .review-grades .grade-super, .review-grades .grade-repeat { flex-basis: 46%; }
+  .forms-table { min-width: 1020px; font-size: .88rem; }
+  .forms-table-adjectives { min-width: 540px; }
+  .forms-table thead th, .forms-table tbody :is(th, td) { padding-inline: 8px; }
+  .forms-table thead th:first-child, .forms-table tbody th:first-child { min-width: 118px; }
+  .vocab-forms-btn { width: 100%; }
+}
+.forms-table thead th:first-child { width: auto; }
+.forms-table thead th:last-child { width: auto; text-align: left; }

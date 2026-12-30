@@ -39,19 +39,29 @@
     return `<button class="icon-btn sound-btn" type="button" data-sound="${esc(entry.german)}" aria-label="Play German pronunciation of ${esc(entry.german)}">🔊</button>`;
   }
 
+  /* Column order requested by Faraz: ich, du, Sie (formal), er, sie, es,
+     wir, ihr, Sie (plural formal), sie (they). present[] is
+     [ich, du, er/sie/es, wir, ihr, sie/Sie], so Sie/sie reuse index 5
+     and er/sie/es reuse index 2. */
+  const VERB_COLUMNS = [
+    ['ich', 0], ['du', 1], ['Sie (formal)', 5], ['er', 2], ['sie', 2],
+    ['es', 2], ['wir', 3], ['ihr', 4], ['Sie (plural formal)', 5], ['sie (they)', 5]
+  ];
+
   function verbTable(rows) {
-    const head = ['Verb', 'English', ...forms.PERSONS, 'Perfekt']
+    const head = ['Verb', 'English', ...VERB_COLUMNS.map(([label]) => label), 'Perfekt']
       .map(label => `<th scope="col">${esc(label)}</th>`).join('');
     const body = rows.map(entry => {
       const c = forms.conjugateVerb(entry.german);
-      const cells = c.present.map(form => `<td lang="de">${esc(form)}</td>`).join('');
+      const cells = VERB_COLUMNS.map(([, i]) => `<td lang="de">${esc(c.present[i])}</td>`).join('');
       const note = c.note ? `<span class="revision-note">${esc(c.note)}</span>` : '';
       return `<tr><th scope="row" lang="de"><span class="forms-word">${esc(entry.german)} ${soundButton(entry)}</span>${note}</th>` +
         `<td>${esc(entry.english)}</td>${cells}<td lang="de"><strong>${esc(c.perfekt)}</strong></td></tr>`;
     }).join('');
-    return `<div class="vocab-scroll forms-scroll"><table class="revision-table forms-table">` +
-      `<caption class="sr-only">Verb conjugations: present tense for ich, du, er/sie/es, wir, ihr, sie/Sie, and the Perfekt form</caption>` +
-      `<thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
+    return `<div class="vocab-scroll forms-scroll" tabindex="0" aria-label="Verb conjugation table, scroll sideways for more columns"><table class="revision-table forms-table">` +
+      `<caption class="sr-only">Verb conjugations in order: ich, du, Sie formal, er, sie, es, wir, ihr, Sie plural formal, sie they, and the Perfekt form. Scroll sideways to see all columns.</caption>` +
+      `<thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>` +
+      `<p class="muted small forms-scroll-hint">Scroll the table sideways to see every person →</p>`;
   }
 
   function adjectiveTable(rows) {
@@ -62,7 +72,7 @@
         `<td>${esc(entry.english)}</td><td lang="de">${esc(f.comparative)}</td>` +
         `<td lang="de"><strong>${esc(f.superlative)}</strong></td></tr>`;
     }).join('');
-    return `<div class="vocab-scroll forms-scroll"><table class="revision-table forms-table forms-table-adjectives">` +
+    return `<div class="vocab-scroll forms-scroll" tabindex="0" aria-label="Adjective forms table, scroll sideways for more columns"><table class="revision-table forms-table forms-table-adjectives">` +
       `<caption class="sr-only">Adjective forms: base form, comparative (Komparativ) and superlative (Superlativ)</caption>` +
       `<thead><tr><th scope="col">Adjective</th><th scope="col">English</th>` +
       `<th scope="col">Komparativ</th><th scope="col">Superlativ</th></tr></thead>` +

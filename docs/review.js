@@ -67,7 +67,8 @@
           </label>
           <label>Session size
             <select name="size">
-              ${[10, 20, 30, 50].map(n => `<option value="${n}" ${selection.size === n ? 'selected' : ''}>${n} cards</option>`).join('')}
+              ${[10, 20, 30, 50, 100, 200, 500, 1000].map(n => `<option value="${n}" ${selection.size === n ? 'selected' : ''}>${n} cards</option>`).join('')}
+              <option value="all" ${selection.size === 'all' ? 'selected' : ''}>All selected words</option>
             </select>
           </label>
         </div>
@@ -83,7 +84,7 @@
     form.addEventListener('change', () => {
       selection.topics = [...form.querySelectorAll('input[name=topic]:checked')].map(input => input.value);
       selection.direction = form.direction.value;
-      selection.size = Number(form.size.value);
+      selection.size = form.size.value === 'all' ? 'all' : Number(form.size.value);
       saveSelection();
       const poolNow = selectedEntries();
       const totalsNow = srs.stats(poolNow, state);
@@ -102,10 +103,7 @@
       event.preventDefault();
       const queue = srs.buildQueue(selectedEntries(), state, { size: selection.size });
       if (!queue.length) return;
-      session = {
-        queue, index: 0, revealed: false, reviewed: 0,
-        again: 0, goodOrEasy: 0, requeued: new Set()
-      };
+      session = newSession(queue);
       card();
     });
   }
@@ -121,14 +119,21 @@
     return selection.direction;
   }
 
+  function newSession(queue) {
+    return {
+      queue, index: 0, revealed: false, reviewed: 0,
+      counts: { superHard: 0, repeat: 0, days: {} },
+      repeatCounts: new Map()
+    };
+  }
+
   function card() {
     const entry = session.queue[session.index];
     if (!entry) return summary();
     const direction = directionFor(entry);
     const prompt = direction === 'en-de' ? entry.english : entry.german;
     const answer = direction === 'en-de' ? entry.german : entry.english;
-    const cardState = state[srs.keyFor(entry)] || srs.newCard();
-    const previews = [0, 1, 2, 3].map(q => srs.intervalLabel(srs.grade(cardState, q).interval));
+    const repeatAfter = srs.repeatSpacing(session.repeatCounts.get(srs.keyFor(entry)) || 0);
     const total = session.queue.length;
     root.innerHTML = `
       <div class="stack review-session">
@@ -146,12 +151,11 @@
             <div class="actions">
               <button class="btn" type="button" data-review="audio">🔊 Listen to German</button>
             </div>
-            <p class="muted small">How well did you know it? Keys 1–4 work too.</p>
-            <div class="actions review-grades">
-              <button class="btn warm" type="button" data-grade="0">Again<small>this session + ${previews[0]}</small></button>
-              <button class="btn" type="button" data-grade="1">Hard<small>${previews[1]}</small></button>
-              <button class="btn primary" type="button" data-grade="2">Good<small>${previews[2]}</small></button>
-              <button class="btn soft" type="button" data-grade="3">Easy<small>${previews[3]}</small></button>
+            <p class="muted small">When should this word come back? Keys: S = Super hard, R = Repeat, 1–8 = days.</p>
+            <div class="review-grades" role="group" aria-label="Choose when this word returns">
+              <button class="btn grade-super" type="button" data-choice="super">Super hard<small>after 2 cards + tomorrow</small></button>
+              <button class="btn grade-repeat" type="button" data-choice="repeat">Repeat<small>after ${repeatAfter} cards + tomorrow</small></button>
+              ${[1,2,3,4,5,6,7,8].map(n => `<button class="btn grade-day grade-day-${n}" type="button" data-choice="days" data-days="${n}">${n} ${n === 1 ? 'day' : 'days'}<small>key ${n}</small></button>`).join('')}
             </div>
           </div>` : `
           <div class="actions">
@@ -166,9 +170,9 @@
       window.DD_SPEECH.play(entry.german, { rate: 0.9, voice: '' },
         text => { root.querySelector('#review-status').textContent = text; });
     });
-    root.querySelectorAll('[data-grade]').forEach(button =>
-      button.addEventListener('click', () => grade(Number(button.dataset.grade))));
-    if (session.revealed) root.querySelector('[data-grade="2"]')?.focus();
+    root.querySelectorAll('[data-choice]').forEach(button =>
+      button.addEventListener('click', () => choose(button.dataset.choice, Number(button.dataset.days || 0))));
+    if (session.revealed) root.querySelector('[data-choice="repeat"]')?.focus();
     else root.querySelector('[data-review=reveal]')?.focus();
   }
 
@@ -178,23 +182,27 @@
     card();
   }
 
-  function grade(quality) {
+  function choose(choice, days) {
+    if (!session || !session.revealed) return;
     const entry = session.queue[session.index];
     const key = srs.keyFor(entry);
-    state[key] = srs.grade(state[key] || srs.newCard(), quality);
-    saveState();
+    const existing = state[key] || srs.newCard();
     session.reviewed += 1;
-    if (quality === 0) {
-      session.again += 1;
-      /* Bring it back a few cards later, at most twice per session. */
-      const times = session.requeued.get(key) || 0;
-      if (times < 2) {
-        session.requeued.set(key, times + 1);
-        const at = Math.min(session.queue.length, session.index + 4);
-        session.queue.splice(at, 0, entry);
-      }
-    }
-    if (quality >= 2) session.goodOrEasy += 1;
+    if (choice === 'days') {
+      state[key] = srs.scheduleDays(existing, days);
+      session.counts.days[days] = (session.counts.days[days] || 0) + 1;
+    } else if (choice === 'repeat') {
+      state[key] = srs.scheduleRepeat(existing);
+      session.counts.repeat += 1;
+      const times = session.repeatCounts.get(key) || 0;
+      session.repeatCounts.set(key, times + 1);
+      session.queue = srs.requeueAfter(session.queue, session.index, entry, srs.repeatSpacing(times));
+    } else if (choice === 'super') {
+      state[key] = srs.scheduleRepeat(existing);
+      session.counts.superHard += 1;
+      session.queue = srs.requeueAfter(session.queue, session.index, entry, srs.SUPER_HARD_SPACING);
+    } else return;
+    saveState();
     session.index += 1;
     session.revealed = false;
     card();
@@ -202,12 +210,13 @@
 
   function summary() {
     const totals = srs.stats(selectedEntries(), state);
-    const accuracy = session && session.reviewed
-      ? Math.round(session.goodOrEasy / session.reviewed * 100) : 0;
+    const counts = session ? session.counts : { superHard: 0, repeat: 0, days: {} };
+    const daySummary = Object.keys(counts.days).sort((a, b) => a - b)
+      .map(n => `${counts.days[n]} → ${n} ${n === '1' ? 'day' : 'days'}`).join(' · ');
     root.innerHTML = `
       <div class="topic-result stack">
         <h2>Session complete</h2>
-        <p><strong>${session ? session.reviewed : 0} cards reviewed</strong> · ${accuracy}% Good or Easy · ${session ? session.again : 0} marked Again.</p>
+        <p><strong>${session ? session.reviewed : 0} cards reviewed</strong> · ${counts.superHard} Super hard · ${counts.repeat} Repeat${daySummary ? ' · ' + daySummary : ''}.</p>
         <p class="muted">${totals.due} words still due today in your selected topics · ${totals.learned} learned so far · ${totals.fresh} new words remaining. Come back tomorrow — the gaps are what make it stick.</p>
         <div class="actions">
           <button class="btn primary" type="button" data-review="again">Review more</button>
@@ -218,7 +227,7 @@
     root.querySelector('[data-review=again]').addEventListener('click', () => {
       const queue = srs.buildQueue(selectedEntries(), state, { size: selection.size });
       if (!queue.length) return setup();
-      session = { queue, index: 0, revealed: false, reviewed: 0, again: 0, goodOrEasy: 0, requeued: new Set() };
+      session = newSession(queue);
       card();
     });
     root.querySelector('[data-review=setup]').addEventListener('click', setup);
@@ -230,9 +239,87 @@
       if (event.target.closest('button')) return;
       event.preventDefault();
       reveal();
-    } else if (session.revealed && ['1', '2', '3', '4'].includes(event.key)) {
-      grade(Number(event.key) - 1);
+    } else if (session.revealed && /^[1-8]$/.test(event.key)) {
+      choose('days', Number(event.key));
+    } else if (session.revealed && (event.key === 'r' || event.key === 'R')) {
+      choose('repeat');
+    } else if (session.revealed && (event.key === 's' || event.key === 'S')) {
+      choose('super');
     }
+  });
+
+  /* ---- Manual sync bridge (export / import) ---- */
+  const syncStatus = document.querySelector('#sync-status');
+  function setSyncStatus(text) { if (syncStatus) syncStatus.textContent = text; }
+  function exportPayload() {
+    return JSON.stringify({
+      app: 'deutsch-daily-srs', version: 1,
+      exportedAt: new Date().toISOString(), state, selection
+    });
+  }
+  document.querySelector('#sync-export')?.addEventListener('click', () => {
+    const blob = new Blob([exportPayload()], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'deutsch-daily-review-progress.json';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setSyncStatus('Progress downloaded. Import that file on your other device.');
+  });
+  document.querySelector('#sync-copy')?.addEventListener('click', async () => {
+    const code = exportPayload();
+    const box = document.querySelector('#sync-code');
+    try {
+      await navigator.clipboard.writeText(code);
+      setSyncStatus('Sync code copied. Paste it into Import on your other device.');
+    } catch {
+      if (box) { box.value = code; box.select(); }
+      setSyncStatus('Copy was blocked by the browser — the code is in the box below, copy it manually.');
+    }
+  });
+  function importFromText(text, sourceLabel) {
+    let parsed;
+    try { parsed = JSON.parse(text); } catch {
+      setSyncStatus('That ' + sourceLabel + ' is not valid sync data. Nothing was changed.');
+      return;
+    }
+    const incoming = parsed && parsed.app === 'deutsch-daily-srs' ? parsed.state
+      : (parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : null);
+    if (!incoming || typeof incoming !== 'object') {
+      setSyncStatus('That ' + sourceLabel + ' does not contain review progress. Nothing was changed.');
+      return;
+    }
+    const wordCount = Object.keys(incoming).length;
+    if (!wordCount) { setSyncStatus('That ' + sourceLabel + ' is empty. Nothing was changed.'); return; }
+    if (!confirm('Import ' + wordCount + ' word records from ' + sourceLabel +
+      '? They will be merged with this device — for each word, the later review wins.')) return;
+    const result = srs.mergeStates(state, incoming);
+    state = result.state;
+    saveState();
+    if (parsed.selection && Array.isArray(parsed.selection.topics)) {
+      selection.topics = [...new Set([...selection.topics, ...parsed.selection.topics])];
+      saveSelection();
+    }
+    setSyncStatus('Imported: ' + result.added + ' new words added, ' + result.updated +
+      ' updated, ' + result.kept + ' kept as-is on this device' +
+      (result.skipped ? ', ' + result.skipped + ' invalid records skipped' : '') + '.');
+    setup();
+  }
+  const fileInput = document.querySelector('#sync-import-file');
+  document.querySelector('#sync-import-file-btn')?.addEventListener('click', () => fileInput?.click());
+  fileInput?.addEventListener('change', () => {
+    const file = fileInput.files && fileInput.files[0];
+    if (!file) return;
+    file.text().then(text => importFromText(text, 'file'))
+      .catch(() => setSyncStatus('Could not read that file. Nothing was changed.'));
+    fileInput.value = '';
+  });
+  document.querySelector('#sync-import-code')?.addEventListener('click', () => {
+    const box = document.querySelector('#sync-code');
+    const text = box ? box.value.trim() : '';
+    if (!text) { setSyncStatus('Paste a sync code first.'); return; }
+    importFromText(text, 'pasted code');
   });
 
   setup();

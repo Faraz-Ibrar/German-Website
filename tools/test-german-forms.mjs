@@ -189,4 +189,90 @@ check('confusable words are kept apart', () => {
   assert.ok(!srs.confusable({ german: 'der Tisch' }, { german: 'laufen' }));
 });
 
+
+check('day-button scheduling 1-8 days + repeat due tomorrow', () => {
+  const now = new Date('2026-12-30T10:00:00').getTime();
+  for (const n of [1, 2, 3, 8]) {
+    const card = srs.scheduleDays(srs.newCard(), n, now);
+    assert.equal(card.interval, n);
+    assert.equal(card.due, srs.dayStart(now) + n * srs.DAY);
+    assert.equal(card.updatedAt, now);
+  }
+  const rep = srs.scheduleRepeat(srs.newCard(), now);
+  assert.equal(rep.due, srs.dayStart(now) + srs.DAY);
+  assert.equal(rep.lapses, 1);
+  // backward compat: old record without updatedAt still schedules/stats
+  const old = { ease: 2.5, interval: 3, reps: 2, lapses: 0, due: srs.dayStart(now), last: srs.dayStart(now) - srs.DAY };
+  assert.equal(srs.scheduleDays(old, 5, now).reps, 3);
+});
+
+check('repeat requeue spacing 4 -> 8 -> 16, super hard always 2', () => {
+  assert.equal(srs.repeatSpacing(0), 4);
+  assert.equal(srs.repeatSpacing(1), 8);
+  assert.equal(srs.repeatSpacing(2), 16);
+  assert.equal(srs.SUPER_HARD_SPACING, 2);
+  const mk = n => Array.from({ length: n }, (_, i) => 'c' + i);
+  // current card at index 0; exactly `spacing` other cards before it returns
+  let q = srs.requeueAfter(mk(20), 0, 'X', srs.repeatSpacing(0));
+  assert.equal(q.indexOf('X'), 5); // c1..c4 then X
+  q = srs.requeueAfter(mk(30), 0, 'X', srs.repeatSpacing(1));
+  assert.equal(q.indexOf('X'), 9);
+  q = srs.requeueAfter(mk(40), 0, 'X', srs.repeatSpacing(2));
+  assert.equal(q.indexOf('X'), 17);
+  q = srs.requeueAfter(mk(10), 0, 'X', srs.SUPER_HARD_SPACING);
+  assert.equal(q.indexOf('X'), 3); // 2 other cards, then repeat
+  // fewer cards remain than spacing: goes to the end
+  q = srs.requeueAfter(mk(3), 0, 'X', 16);
+  assert.equal(q[q.length - 1], 'X');
+});
+
+check('session size 1000 and all-selected queue', () => {
+  const now = new Date('2026-12-30T10:00:00').getTime();
+  const entries = Array.from({ length: 900 }, (_, i) => ({
+    german: 'wort' + i, english: 'word' + i, topics: ['T' + (i % 5)]
+  }));
+  let seed = 7;
+  const random = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+  assert.equal(srs.buildQueue(entries, {}, { size: 1000, now, random }).length, 900);
+  // not-due learned words excluded normally, included with size 'all'
+  const state = {};
+  entries.slice(0, 100).forEach(e => {
+    state[srs.keyFor(e)] = { ease: 2.5, interval: 8, reps: 3, lapses: 0,
+      due: srs.dayStart(now) + 5 * srs.DAY, last: srs.dayStart(now), updatedAt: now };
+  });
+  assert.equal(srs.buildQueue(entries, state, { size: 1000, now, random }).length, 800);
+  assert.equal(srs.buildQueue(entries, state, { size: 'all', now, random }).length, 900);
+});
+
+check('import merge: later review wins per word', () => {
+  const now = new Date('2026-12-30T10:00:00').getTime();
+  const local = {
+    'a|a': { ease: 2.5, interval: 1, reps: 1, lapses: 0, due: now, last: now - srs.DAY, updatedAt: now - srs.DAY },
+    'b|b': { ease: 2.5, interval: 8, reps: 5, lapses: 0, due: now + 8 * srs.DAY, last: now, updatedAt: now }
+  };
+  const imported = {
+    'a|a': { ease: 2.5, interval: 3, reps: 2, lapses: 0, due: now + 3 * srs.DAY, last: now, updatedAt: now },
+    'b|b': { ease: 2.5, interval: 1, reps: 1, lapses: 1, due: now, last: now - 2 * srs.DAY, updatedAt: now - 2 * srs.DAY },
+    'c|c': { ease: 2.5, interval: 2, reps: 1, lapses: 0, due: now + 2 * srs.DAY, last: now, updatedAt: now },
+    'bad|bad': 'nope'
+  };
+  const result = srs.mergeStates(local, imported);
+  assert.equal(result.state['a|a'].interval, 3); // imported later -> updated
+  assert.equal(result.state['b|b'].interval, 8); // local later -> kept
+  assert.ok(result.state['c|c']);                // new -> added
+  assert.deepEqual([result.added, result.updated, result.kept, result.skipped], [1, 1, 1, 1]);
+});
+
+check('verb column order ich/du/Sie/er/sie/es/wir/ihr/Sie/sie', () => {
+  // Same mapping as VERB_COLUMNS in docs/forms.js
+  const order = [0, 1, 5, 2, 2, 2, 3, 4, 5, 5];
+  const sein = forms.conjugateVerb('sein').present;
+  assert.deepEqual(order.map(i => sein[i]),
+    ['bin', 'bist', 'sind', 'ist', 'ist', 'ist', 'sind', 'seid', 'sind', 'sind']);
+  const besuchen = forms.conjugateVerb('besuchen').present;
+  assert.deepEqual(order.map(i => besuchen[i]),
+    ['besuche', 'besuchst', 'besuchen', 'besucht', 'besucht', 'besucht',
+     'besuchen', 'besucht', 'besuchen', 'besuchen']);
+});
+
 console.log('\nAll ' + passed + ' test groups passed.');

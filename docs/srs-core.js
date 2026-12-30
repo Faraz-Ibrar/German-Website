@@ -17,7 +17,7 @@
   }
 
   function newCard() {
-    return { ease: 2.5, interval: 0, reps: 0, lapses: 0, due: 0, last: 0 };
+    return { ease: 2.5, interval: 0, reps: 0, lapses: 0, due: 0, last: 0, updatedAt: 0 };
   }
 
   /* Grade a card: 0 Again, 1 Hard, 2 Good, 3 Easy.
@@ -28,7 +28,8 @@
     var today = dayStart(now);
     var next = {
       ease: card.ease, interval: card.interval, reps: card.reps,
-      lapses: card.lapses, due: card.due, last: today
+      lapses: card.lapses, due: card.due, last: today,
+      updatedAt: now == null ? Date.now() : now
     };
     if (quality === 0) {
       next.lapses += 1;
@@ -50,6 +51,80 @@
     next.interval = Math.max(1, next.interval);
     next.due = today + next.interval * DAY;
     return next;
+  }
+
+
+  /* --- Day-button scheduling (current review UI) ---
+     The learner chooses exactly when a word returns: 1-8 days, Repeat
+     (again this session, and tomorrow), or Super hard (again after
+     2 cards, and tomorrow). Old SM-2 state keeps working because the
+     record shape is unchanged apart from the added updatedAt stamp. */
+  function scheduleDays(card, days, now) {
+    var today = dayStart(now);
+    var n = Math.max(1, Math.min(8, Math.round(days) || 1));
+    return {
+      ease: card.ease || 2.5, interval: n, reps: (card.reps || 0) + 1,
+      lapses: card.lapses || 0, due: today + n * DAY, last: today,
+      updatedAt: now == null ? Date.now() : now
+    };
+  }
+
+  function scheduleRepeat(card, now) {
+    var today = dayStart(now);
+    return {
+      ease: card.ease || 2.5, interval: 1, reps: card.reps || 0,
+      lapses: (card.lapses || 0) + 1, due: today + DAY, last: today,
+      updatedAt: now == null ? Date.now() : now
+    };
+  }
+
+  /* Repeat spacing doubles: after 4 cards, then 8, then 16, ... */
+  function repeatSpacing(repeatCount) {
+    return 4 * Math.pow(2, Math.max(0, repeatCount || 0));
+  }
+
+  var SUPER_HARD_SPACING = 2;
+
+  /* Insert entry back into queue so exactly `spacing` other cards come
+     before it (or at the end if fewer remain). queue[index] is the card
+     just graded. Returns a new array. */
+  function requeueAfter(queue, index, entry, spacing) {
+    var out = queue.slice();
+    var at = Math.min(out.length, index + 1 + Math.max(0, spacing));
+    out.splice(at, 0, entry);
+    return out;
+  }
+
+  function recordTime(card) {
+    if (!card || typeof card !== 'object') return -1;
+    return Math.max(card.updatedAt || 0, card.last || 0);
+  }
+
+  function validCard(card) {
+    return !!card && typeof card === 'object' &&
+      ['ease','interval','reps','lapses','due','last'].every(function (k) {
+        return card[k] == null || (typeof card[k] === 'number' && isFinite(card[k]));
+      });
+  }
+
+  /* Merge an imported state into local state, word by word: whichever
+     record was reviewed later wins (ties: more reps wins). Returns
+     {state, added, updated, kept, skipped}. */
+  function mergeStates(local, imported) {
+    var out = {};
+    Object.keys(local || {}).forEach(function (k) { out[k] = local[k]; });
+    var added = 0, updated = 0, kept = 0, skipped = 0;
+    Object.keys(imported || {}).forEach(function (key) {
+      var incoming = imported[key];
+      if (!validCard(incoming)) { skipped++; return; }
+      var existing = out[key];
+      if (!existing) { out[key] = incoming; added++; return; }
+      var tIn = recordTime(incoming), tLocal = recordTime(existing);
+      if (tIn > tLocal || (tIn === tLocal && (incoming.reps || 0) > (existing.reps || 0))) {
+        out[key] = incoming; updated++;
+      } else kept++;
+    });
+    return { state: out, added: added, updated: updated, kept: kept, skipped: skipped };
   }
 
   function intervalLabel(days) {
@@ -126,13 +201,15 @@
   function buildQueue(entries, state, options) {
     var opts = options || {};
     var today = dayStart(opts.now);
-    var size = opts.size || 20;
-    var due = [], fresh = [];
+    var size = opts.size === 'all' ? Infinity : (opts.size || 20);
+    var due = [], fresh = [], later = [];
     entries.forEach(function (entry) {
       var card = state[keyFor(entry)];
       if (!card || !card.last) fresh.push(entry);
       else if (card.due <= today) due.push(entry);
+      else later.push(entry);
     });
+    if (opts.includeAll || opts.size === 'all') fresh = fresh.concat(later);
     due.sort(function (a, b) {
       return (state[keyFor(a)].due - state[keyFor(b)].due);
     });
@@ -145,7 +222,7 @@
     var queue = interleave(due.concat(freshPicked), opts.random, function (entry) {
       return !!dueKeys[keyFor(entry)];
     });
-    return queue.slice(0, size);
+    return size === Infinity ? queue : queue.slice(0, size);
   }
 
   function stats(entries, state, now) {
@@ -166,7 +243,10 @@
     DAY: DAY, dayStart: dayStart, keyFor: keyFor, newCard: newCard,
     grade: grade, intervalLabel: intervalLabel, shuffled: shuffled,
     confusable: confusable, interleave: interleave, buildQueue: buildQueue,
-    stats: stats, primaryTopic: primaryTopic
+    stats: stats, primaryTopic: primaryTopic, scheduleDays: scheduleDays,
+    scheduleRepeat: scheduleRepeat, repeatSpacing: repeatSpacing,
+    SUPER_HARD_SPACING: SUPER_HARD_SPACING, requeueAfter: requeueAfter,
+    mergeStates: mergeStates, validCard: validCard
   };
   global.DD_SRS = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
