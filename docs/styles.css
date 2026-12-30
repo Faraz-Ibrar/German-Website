@@ -406,7 +406,8 @@ dialog .dialog-head { position: sticky; top: 0; z-index: 1; padding: 15px 19px; 
 .review-grades .grade-super:hover, .review-grades .grade-repeat:hover { filter: brightness(1.12); }
 .review-grades .grade-day-1 { background: var(--pale-brick); color: var(--brick); border-color: var(--warm-border); }
 .review-grades .grade-day-2 { background: var(--feedback-warm-bg); color: var(--deep); }
-.review-grades .grade-day-7, .review-grades .grade-day-8 { background: var(--light-green); color: var(--green); border-color: var(--soft-border); }
+.review-grades .grade-day-4 { background: var(--tile); color: var(--deep); border-color: var(--soft-border); }
+.review-grades .grade-day-6 { background: var(--light-green); color: var(--green); border-color: var(--soft-border); }
 .review-grades .grade-day-8 { background: var(--primary); color: var(--on-primary); border-color: var(--primary); }
 .sync-panel { border-top: 1px solid var(--line); padding-top: 1.1rem; margin-top: .4rem; }
 .sync-panel h2 { font-size: 1.35rem; }
@@ -517,33 +518,14 @@ dialog.forms-expand-dialog:fullscreen {
   .forms-expand-body { padding: 8px; }
 }
 
-/* Focused Anki-like review session: only the card on screen.
-   body.session-active hides header/nav, intro, scheduling details,
-   sync panel and footer; the session fills the viewport. */
-body.session-active { overflow: hidden; height: 100dvh; }
-body.session-active .top,
-body.session-active .footer,
-body.session-active .review-intro,
-body.session-active .scheduling-details,
-body.session-active .sync-panel,
-body.session-active .skip { display: none !important; }
-body.session-active .main {
-  width: 100%; max-width: none; margin: 0; padding: 0;
-  min-height: 100dvh; height: 100dvh;
-}
-body.session-active .review-panel {
-  height: 100dvh; border: 0; border-radius: 0; box-shadow: none;
-  background: transparent; padding: 0; display: flex;
-}
-body.session-active #review-root {
+/* Standalone review session page (session.html): only the card,
+   Anki style. No header/nav/footer/setup markup exists there. */
+body.session-page { overflow: hidden; height: 100dvh; margin: 0; }
+body.session-page #session-root {
   width: min(880px, 100%); margin-inline: auto; height: 100dvh;
   padding: max(10px, env(safe-area-inset-top)) clamp(12px, 3vw, 28px)
            max(12px, env(safe-area-inset-bottom));
-  display: flex; flex-direction: column;
-}
-.review-session {
-  flex: 1; min-height: 0; display: flex; flex-direction: column;
-  gap: clamp(8px, 1.6dvh, 16px);
+  display: flex; flex-direction: column; box-sizing: border-box;
 }
 .session-topbar {
   display: flex; align-items: center; gap: 10px; flex-wrap: nowrap;
@@ -585,10 +567,11 @@ body.session-active #review-root {
 .session-status { min-height: 1.2em; margin: 0; font-size: .88rem; }
 .session-status:empty { min-height: 0; }
 
-/* Grading buttons: one tidy grid, equal heights, no stretched row.
-   Desktop 5x2; mobile Super/Repeat span 2 each, then 1-4, then 5-8. */
+/* Grading buttons: exactly 7 (Super hard, Repeat, 1/2/4/6/8 days),
+   one equal-height row on desktop; mobile Super/Repeat share the top
+   row, then 1/2/4, then 6/8 — no giant stretched button. */
 .review-session .review-grades {
-  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px;
+  display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px;
 }
 .review-session .review-grades .btn {
   flex: none; min-width: 0; min-height: 58px; height: 100%;
@@ -606,16 +589,21 @@ body.session-active #review-root {
 .review-summary .actions .btn { min-height: 52px; }
 
 @media (max-width: 650px) {
-  body.session-active #review-root { padding-inline: 10px; }
+  body.session-page #session-root { padding-inline: 10px; }
   .session-card { border-radius: 14px; padding: 14px 14px 16px; }
   .session-prompt { font-size: clamp(1.95rem, 10vw, 2.7rem); }
   .session-card .feedback .session-answer { font-size: clamp(1.75rem, 9vw, 2.4rem); }
   .session-card .feedback { padding: 12px; }
   .review-session .review-grades {
-    grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px;
+    grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 7px;
   }
   .review-session .review-grades .grade-super,
-  .review-session .review-grades .grade-repeat { grid-column: span 2; }
+  .review-session .review-grades .grade-repeat { grid-column: span 3; }
+  .review-session .review-grades .grade-day-1,
+  .review-session .review-grades .grade-day-2,
+  .review-session .review-grades .grade-day-4 { grid-column: span 2; }
+  .review-session .review-grades .grade-day-6,
+  .review-session .review-grades .grade-day-8 { grid-column: span 3; }
   .review-session .review-grades .btn {
     min-height: 52px; padding: 6px 3px; font-size: .96rem;
   }

@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#f8faf5">
   <meta name="description" content="Spaced repetition review that mixes your German A1 topics so similar words stop blurring together.">
   <title>Spaced repetition review | Deutsch Daily</title>
-  <script src="./theme.js"></script>
-  <link rel="stylesheet" href="./styles.css">
+  <script src="./theme.js?v=20261230b"></script>
+  <link rel="stylesheet" href="./styles.css?v=20261230b">
   <script defer src="./speech.js"></script>
   <script defer src="./content.js"></script>
   <script defer src="./companion-vocabulary.js"></script>
@@ -16,7 +16,7 @@
   <script defer src="./vocab-entries.js"></script>
   <script defer src="./srs-core.js"></script>
   <script defer src="./sync-core.js"></script>
-  <script defer src="./review.js"></script>
+  <script defer src="./review.js?v=20261230b"></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to review</a>
@@ -33,16 +33,16 @@
     </div>
   </header>
   <main id="main" class="wrap main">
-    <section class="panel pad stack review-panel" aria-labelledby="review-title">
-      <div class="review-intro">
+    <section class="panel pad stack" aria-labelledby="review-title">
+      <div>
         <p class="vocab-kicker">SPACED REPETITION</p>
         <h1 id="review-title">Mixed topic review</h1>
         <p class="muted">Pick the topics you have already studied. Words from all of them are shuffled together — never the same topic twice in a row where possible, and look-alike words are kept apart — so you recall each word on its own, not from its neighbours.</p>
       </div>
       <div id="review-root"></div>
-      <details class="scheduling-details">
+      <details>
         <summary>How the scheduling works</summary>
-        <p>You choose when each word comes back. <strong>1–8 days</strong> means exactly that: press “3 days” and the word returns in 3 days. <strong>Repeat</strong> brings it back in this same session after 4 other cards — press Repeat again and it waits 8 cards, then 16 — and it is also due tomorrow. <strong>Super hard</strong> brings it back after only 2 other cards, every time, and tomorrow too. Due words are shown before new words. Your schedule is saved in this browser; use the sync buttons below to move it between your phone and laptop.</p>
+        <p>You choose when each word comes back. <strong>1, 2, 4, 6 or 8 days</strong> means exactly that: press “4 days” and the word returns in 4 days. <strong>Repeat</strong> brings it back in this same session after 4 other cards — press Repeat again and it waits 8 cards, then 16 — and it is also due tomorrow. <strong>Super hard</strong> brings it back after only 2 other cards, every time, and tomorrow too. Due words are shown before new words. The session itself opens on its own clean page — just the card, like Anki. Your schedule is saved in this browser; use the sync buttons below to move it between your phone and laptop.</p>
       </details>
       <div class="sync-panel stack">
         <h2>Sync phone ↔ laptop</h2>

@@ -1,3 +1,6 @@
+/* Review setup page (review.html): topic selection, direction, size,
+ * stats and sync. Starting a session navigates to session.html, the
+ * standalone Anki-style card page (session.js). */
 (() => {
   'use strict';
   const entries = window.DD_VOCAB_ENTRIES;
@@ -20,47 +23,6 @@
   if (!selection) selection = { topics: [], direction: 'en-de', size: 20 };
 
   const topicNames = window.DD_VOCAB_TOPIC_NAMES;
-  let session = null;
-  let focusView = 'setup'; /* 'setup' | 'card' | 'summary' */
-
-  /* Focus (Anki-like) session view: only the card on screen. The URL
-   * hash becomes #session so it feels like its own page and the
-   * browser Back button returns to the setup view. */
-  function enterFocus(pushHistory) {
-    document.body.classList.add('session-active');
-    if (pushHistory && location.hash !== '#session') {
-      history.pushState({ reviewSession: true }, '', '#session');
-    }
-    window.scrollTo(0, 0);
-  }
-  function exitFocus() {
-    focusView = 'setup';
-    document.body.classList.remove('session-active');
-    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-    if (location.hash === '#session') {
-      history.replaceState(null, '', location.pathname + location.search);
-    }
-    window.scrollTo(0, 0);
-  }
-  window.addEventListener('popstate', () => {
-    if (focusView !== 'setup' && location.hash !== '#session') {
-      /* Browser Back from a session: progress is already saved after
-       * every grade, so just return to the setup view. */
-      session = null;
-      exitFocus();
-      setup();
-    }
-  });
-  function toggleFullscreen() {
-    if (document.fullscreenElement) {
-      document.exitFullscreen().catch(() => {});
-    } else if (document.documentElement.requestFullscreen) {
-      document.documentElement.requestFullscreen().catch(() => {
-        const el = root.querySelector('#review-status');
-        if (el) el.textContent = 'Fullscreen is not available in this browser.';
-      });
-    }
-  }
 
   function saveState() {
     try { localStorage.setItem(STATE_KEY, JSON.stringify(state)); } catch { /* storage full/blocked */ }
@@ -77,9 +39,6 @@
   }
 
   function setup() {
-    session = null;
-    if (focusView !== 'setup') exitFocus();
-    focusView = 'setup';
     const pool = selectedEntries();
     const totals = srs.stats(pool, state);
     const checkboxes = topicNames.map(name => {
@@ -143,163 +102,12 @@
     });
     form.addEventListener('submit', event => {
       event.preventDefault();
-      const queue = srs.buildQueue(selectedEntries(), state, { size: selection.size });
-      if (!queue.length) return;
-      session = newSession(queue);
-      enterFocus(true);
-      card();
+      if (!selectedEntries().length) return;
+      saveSelection();
+      /* The session is its own clean page: only the card, Anki style. */
+      location.href = './session.html';
     });
   }
-
-  function directionFor(entry) {
-    if (selection.direction === 'mixed') {
-      /* Stable per word per day, so a requeued card keeps its direction. */
-      const seed = srs.keyFor(entry) + srs.dayStart();
-      let hash = 0;
-      for (const ch of seed) hash = (hash * 31 + ch.codePointAt(0)) >>> 0;
-      return hash % 2 ? 'de-en' : 'en-de';
-    }
-    return selection.direction;
-  }
-
-  function newSession(queue) {
-    return {
-      queue, index: 0, revealed: false, reviewed: 0,
-      counts: { superHard: 0, repeat: 0, days: {} },
-      repeatCounts: new Map()
-    };
-  }
-
-  function card() {
-    focusView = 'card';
-    const entry = session.queue[session.index];
-    if (!entry) return summary();
-    const direction = directionFor(entry);
-    const prompt = direction === 'en-de' ? entry.english : entry.german;
-    const answer = direction === 'en-de' ? entry.german : entry.english;
-    const repeatAfter = srs.repeatSpacing(session.repeatCounts.get(srs.keyFor(entry)) || 0);
-    const total = session.queue.length;
-    root.innerHTML = `
-      <div class="review-session">
-        <div class="session-topbar">
-          <strong class="session-count">${session.index + 1} of ${total}</strong>
-          <span class="pill session-chip">${esc(srs.primaryTopic(entry))} · ${esc(entry.category)}</span>
-          <span class="session-top-actions">
-            <button class="btn session-icon-btn" type="button" data-review="fullscreen" aria-label="Toggle fullscreen" title="Fullscreen">⛶</button>
-            <button class="btn link" type="button" data-review="quit">End session</button>
-          </span>
-        </div>
-        <progress max="${total}" value="${session.index}" aria-label="Review progress"></progress>
-        <div class="session-card">
-        <p class="muted small session-direction">${direction === 'en-de' ? 'Say it in German' : 'What does it mean in English?'}</p>
-        <p class="prompt session-prompt" ${direction === 'de-en' ? 'lang="de"' : ''}>${esc(prompt)}</p>
-        ${session.revealed ? `
-          <div class="feedback">
-            <p class="prompt session-answer" ${direction === 'en-de' ? 'lang="de"' : ''}>${esc(answer)}</p>
-            <div class="actions">
-              <button class="btn" type="button" data-review="audio">🔊 Listen to German</button>
-            </div>
-            <p class="muted small">When should this word come back? Keys: S = Super hard, R = Repeat, 1–8 = days.</p>
-            <div class="review-grades" role="group" aria-label="Choose when this word returns">
-              <button class="btn grade-super" type="button" data-choice="super">Super hard<small>after 2 cards + tomorrow</small></button>
-              <button class="btn grade-repeat" type="button" data-choice="repeat">Repeat<small>after ${repeatAfter} cards + tomorrow</small></button>
-              ${[1,2,3,4,5,6,7,8].map(n => `<button class="btn grade-day grade-day-${n}" type="button" data-choice="days" data-days="${n}">${n} ${n === 1 ? 'day' : 'days'}<small>key ${n}</small></button>`).join('')}
-            </div>
-          </div>` : `
-          <div class="actions">
-            <button class="btn primary" type="button" data-review="reveal">Show answer</button>
-          </div>
-          <p class="muted small">Say the answer out loud first, then reveal. Press Space to reveal.</p>`}
-        </div>
-        <p class="status session-status" role="status" aria-live="polite" id="review-status"></p>
-      </div>`;
-    root.querySelector('[data-review=quit]').addEventListener('click', summary);
-    root.querySelector('[data-review=fullscreen]')?.addEventListener('click', toggleFullscreen);
-    root.querySelector('[data-review=reveal]')?.addEventListener('click', reveal);
-    root.querySelector('[data-review=audio]')?.addEventListener('click', () => {
-      window.DD_SPEECH.play(entry.german, { rate: 0.9, voice: '' },
-        text => { root.querySelector('#review-status').textContent = text; });
-    });
-    root.querySelectorAll('[data-choice]').forEach(button =>
-      button.addEventListener('click', () => choose(button.dataset.choice, Number(button.dataset.days || 0))));
-    if (session.revealed) root.querySelector('[data-choice="repeat"]')?.focus();
-    else root.querySelector('[data-review=reveal]')?.focus();
-  }
-
-  function reveal() {
-    if (!session || session.revealed) return;
-    session.revealed = true;
-    card();
-  }
-
-  function choose(choice, days) {
-    if (!session || !session.revealed) return;
-    const entry = session.queue[session.index];
-    const key = srs.keyFor(entry);
-    const existing = state[key] || srs.newCard();
-    session.reviewed += 1;
-    if (choice === 'days') {
-      state[key] = srs.scheduleDays(existing, days);
-      session.counts.days[days] = (session.counts.days[days] || 0) + 1;
-    } else if (choice === 'repeat') {
-      state[key] = srs.scheduleRepeat(existing);
-      session.counts.repeat += 1;
-      const times = session.repeatCounts.get(key) || 0;
-      session.repeatCounts.set(key, times + 1);
-      session.queue = srs.requeueAfter(session.queue, session.index, entry, srs.repeatSpacing(times));
-    } else if (choice === 'super') {
-      state[key] = srs.scheduleRepeat(existing);
-      session.counts.superHard += 1;
-      session.queue = srs.requeueAfter(session.queue, session.index, entry, srs.SUPER_HARD_SPACING);
-    } else return;
-    saveState();
-    scheduleCloudSync();
-    session.index += 1;
-    session.revealed = false;
-    card();
-  }
-
-  function summary() {
-    focusView = 'summary';
-    if (cloudConfig) cloudSync('after session');
-    const totals = srs.stats(selectedEntries(), state);
-    const counts = session ? session.counts : { superHard: 0, repeat: 0, days: {} };
-    const daySummary = Object.keys(counts.days).sort((a, b) => a - b)
-      .map(n => `${counts.days[n]} → ${n} ${n === '1' ? 'day' : 'days'}`).join(' · ');
-    root.innerHTML = `
-      <div class="topic-result stack review-summary">
-        <h2>Session complete</h2>
-        <p><strong>${session ? session.reviewed : 0} cards reviewed</strong> · ${counts.superHard} Super hard · ${counts.repeat} Repeat${daySummary ? ' · ' + daySummary : ''}.</p>
-        <p class="muted">${totals.due} words still due today in your selected topics · ${totals.learned} learned so far · ${totals.fresh} new words remaining. Come back tomorrow — the gaps are what make it stick.</p>
-        <div class="actions">
-          <button class="btn primary" type="button" data-review="again">Review more</button>
-          <button class="btn" type="button" data-review="setup">Change topics</button>
-          <a class="btn" href="./vocabulary.html">Back to vocabulary</a>
-        </div>
-      </div>`;
-    root.querySelector('[data-review=again]').addEventListener('click', () => {
-      const queue = srs.buildQueue(selectedEntries(), state, { size: selection.size });
-      if (!queue.length) return setup();
-      session = newSession(queue);
-      card();
-    });
-    root.querySelector('[data-review=setup]').addEventListener('click', setup);
-  }
-
-  document.addEventListener('keydown', event => {
-    if (!session || event.target.matches('input, select, textarea')) return;
-    if (!session.revealed && (event.code === 'Space' || event.code === 'Enter')) {
-      if (event.target.closest('button')) return;
-      event.preventDefault();
-      reveal();
-    } else if (session.revealed && /^[1-8]$/.test(event.key)) {
-      choose('days', Number(event.key));
-    } else if (session.revealed && (event.key === 'r' || event.key === 'R')) {
-      choose('repeat');
-    } else if (session.revealed && (event.key === 's' || event.key === 'S')) {
-      choose('super');
-    }
-  });
 
   /* ---- Manual sync bridge (export / import) ---- */
   const syncStatus = document.querySelector('#sync-status');
@@ -463,7 +271,7 @@
         }
         counts = ' Merged: ' + result.added + ' new, ' + result.updated +
           ' updated, ' + result.kept + ' kept from this device.';
-        if (!session) setup();
+        setup();
       } else if (pulled.status === 404) {
         counts = ' First sync for this code — uploading this device’s progress.';
       } else if (pulled.status === 400) {
@@ -486,14 +294,6 @@
     } finally {
       cloudSyncRunning = false;
     }
-  }
-
-  /* After grading, wait for a pause instead of syncing every card. */
-  function scheduleCloudSync() {
-    if (!cloudConfig) return;
-    cloudDirty = true;
-    clearTimeout(cloudSyncTimer);
-    cloudSyncTimer = setTimeout(() => cloudSync('auto'), 5000);
   }
 
   /* Leaving the page: best-effort push of local progress (keepalive
@@ -540,9 +340,6 @@
   });
 
   reflectCloudConfig();
-  if (location.hash === '#session') {
-    history.replaceState(null, '', location.pathname + location.search);
-  }
   setup();
   if (cloudConfig) cloudSync('page open');
 })();
