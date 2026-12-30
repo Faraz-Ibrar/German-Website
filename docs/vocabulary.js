@@ -1,32 +1,6 @@
 (() => {
   'use strict';
-  const entries = window.COMPANION_VOCABULARY.map(e => ({...e}));
-  const seen = new Set(entries.map(e => e.german.trim().toLocaleLowerCase('de')));
-  function add(german, english, category) {
-    const key = german?.trim().toLocaleLowerCase('de');
-    if (!key || !english || seen.has(key)) return;
-    seen.add(key);
-    entries.push({german: german.trim(), english: english.trim(), category});
-  }
-  for (const card of window.DD_CONTENT.cards) {
-    if (!card.word || card.section > 2) continue;
-    const [german, english] = card.word;
-    const category = card.section === 0 ? 'Nouns' : card.section === 1 ? 'Verbs' : /small word|connector|conjunction/i.test(card.tag || '') ? 'Small words' : 'Adjectives';
-    add(german, english, category);
-  }
-  for (const entry of window.ADDITIONAL_VOCABULARY) add(entry.german, entry.english, entry.category);
-  const topicSets = Object.fromEntries(Object.entries(window.VOCAB_TOPICS).map(([name, words]) => [name, new Set(words.split(/\s+/).map(w => w.toLocaleLowerCase('de')))]));
-  for (const entry of entries) {
-    const word = entry.german.replace(/^(der|die|das)\s+/i, '').trim().toLocaleLowerCase('de');
-    entry.topics = Object.entries(topicSets).filter(([, terms]) => terms.has(word)).map(([name]) => name);
-    if (entry.category === 'Numbers' && !entry.topics.includes('Numbers & quantities')) entry.topics.push('Numbers & quantities');
-    if (['Days of the week','Months','Seasons'].includes(entry.category) && !entry.topics.includes('Time & calendar')) entry.topics.push('Time & calendar');
-    if (entry.category === 'Verbs' && !entry.topics.length) entry.topics.push('Everyday actions');
-    if (entry.category === 'Adjectives' && !entry.topics.length) entry.topics.push('Colours & descriptions');
-    if (entry.category === 'Small words' && !entry.topics.length) entry.topics.push('Grammar & small words');
-    if (!entry.topics.length) entry.topics.push('Other & unassigned');
-  }
-  window.DD_VOCAB_ENTRIES = entries;
+  const entries = window.DD_VOCAB_ENTRIES;
   const categories = ['Days of the week','Months','Seasons','Nouns','Verbs','Adjectives','Small words','Numbers'];
   const search = document.querySelector('#vocab-search');
   const category = document.querySelector('#vocab-category');
@@ -36,12 +10,26 @@
   const open = new Set();
   const esc = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   categories.forEach(name => category.add(new Option(name + ' (' + entries.filter(e => e.category === name).length + ')', name)));
-  [...Object.keys(topicSets), 'Everyday actions', 'Other & unassigned'].forEach(name => topic.add(new Option(name + ' (' + entries.filter(e => e.topics.includes(name)).length + ')', name)));
+  window.DD_VOCAB_TOPIC_NAMES.forEach(name => topic.add(new Option(name + ' (' + entries.filter(e => e.topics.includes(name)).length + ')', name)));
+  const requestedTopic = new URLSearchParams(location.search).get('topic');
+  if (requestedTopic && [...topic.options].some(o => o.value === requestedTopic)) topic.value = requestedTopic;
+  const formsLinks = document.querySelector('#forms-links');
+  function updateFormsLinks() {
+    if (!formsLinks) return;
+    const selected = topic.value;
+    const suffix = selected === 'All' ? '' : '&topic=' + encodeURIComponent(selected);
+    const label = selected === 'All' ? 'all topics' : selected;
+    formsLinks.innerHTML =
+      `<a class="btn" href="./forms.html?type=verbs${suffix}">Verb conjugations · ${esc(label)}</a>` +
+      `<a class="btn" href="./forms.html?type=adjectives${suffix}">Adjective forms · ${esc(label)}</a>` +
+      `<a class="btn" href="./review.html">Spaced repetition review</a>`;
+  }
   let visible = [];
   function render() {
     const query = search.value.trim().toLocaleLowerCase('de');
     visible = entries.map((entry, index) => ({...entry,index})).filter(e => (category.value === 'All' || e.category === category.value) && (topic.value === 'All' || e.topics.includes(topic.value)) && (e.german + ' ' + e.english).toLocaleLowerCase('de').includes(query));
     document.querySelector('#vocab-count').textContent = visible.length + ' of ' + entries.length + ' words';
+    updateFormsLinks();
     list.innerHTML = categories.map(name => {
       const sortWord = word => name === 'Nouns' ? word.replace(/^(der|die|das)\s+/i, '') : word;
       const group = visible.filter(e => e.category === name).sort((a,b) => a.order != null ? a.order-b.order : name === 'Numbers' ? a.index-b.index : sortWord(a.german).localeCompare(sortWord(b.german),'de'));

@@ -8,6 +8,12 @@ Open **Vocabulary** in the navigation to browse entries from the A1 course compa
 
 The topic selector allows overlapping themes. Words not yet assigned to a theme are listed under “Other & unassigned”. Some entries were added after consulting the Goethe list; a word-by-word comparison of the complete official list remains outstanding.
 
+Use the moon/sun button in the header on any page to switch between light and dark theme. The choice is saved in this browser; before you choose, the site follows your device setting.
+
+From **Vocabulary**, the **Verb conjugations** and **Adjective forms** buttons open grammar tables for the topic you selected (or all topics). Verbs show ich, du, er/sie/es, wir, ihr and sie/Sie plus the Perfekt form (for example *ist gegangen*, *hat gemacht*); separable verbs are shown split (*ich stehe … auf*). Adjectives show Komparativ and Superlativ (*gut – besser – am besten*); “—” means no comparison in normal use. Both tables can be searched and filtered by topic, and the first column stays visible while scrolling sideways on a phone.
+
+**Review** is spaced repetition across topics. Tick the topics you have already studied (the selection is remembered), choose direction and session size, then reveal each answer and grade yourself Again, Hard, Good or Easy. Words from all selected topics are mixed together — the same topic does not repeat back to back where possible, and look-alike words are kept apart — so similar words stop blurring together. Due words come first, new words are introduced gradually, and each grade schedules the next review (Again returns in the same session and tomorrow; Good/Easy stretch the gap). The schedule is saved in this browser only.
+
 In **Vocabulary → Practise a topic**, choose a topic, an exercise, and a question count. All questions appear together and can be answered in any order. Check each answer separately or check all filled answers together. Sentence translation uses a curated set of English-to-German examples; the available count is shown before starting. Word translation and multiple choice use the vocabulary library, including its unassigned group. Answer checks compare against listed models; use **My answer is also correct** for other valid translations. Mark hard questions for an immediate retry. Recent completed topic quiz scores are kept separately in this browser; they are not included in the main progress backup or Anki history.
 
 Install or use Node.js 24 or later. From this folder, run:

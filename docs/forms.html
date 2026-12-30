@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8faf5">
+  <meta name="description" content="German A1 verb conjugations and adjective forms for every vocabulary topic.">
+  <title>Verb &amp; adjective forms | Deutsch Daily</title>
+  <script src="./theme.js"></script>
+  <link rel="stylesheet" href="./styles.css">
+  <script defer src="./speech.js"></script>
+  <script defer src="./content.js"></script>
+  <script defer src="./companion-vocabulary.js"></script>
+  <script defer src="./additional-vocabulary.js"></script>
+  <script defer src="./vocabulary-topics.js"></script>
+  <script defer src="./vocab-entries.js"></script>
+  <script defer src="./german-forms.js"></script>
+  <script defer src="./forms.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to forms</a>
+  <header class="top">
+    <div class="wrap top-inner">
+      <a class="brand" href="./index.html"><span>Deutsch <em>Daily</em><small>GERMAN A1 PRACTICE</small></span></a>
+      <nav aria-label="Main navigation">
+        <a href="./index.html">Practice</a>
+        <a href="./index.html#plan">Study plan</a>
+        <a href="./vocabulary.html">Vocabulary</a>
+        <a href="./review.html">Review</a>
+        <a href="./index.html#progress">Progress</a>
+      </nav>
+    </div>
+  </header>
+  <main id="main" class="wrap main">
+    <section class="panel pad stack" aria-labelledby="forms-title">
+      <div>
+        <p class="vocab-kicker">GRAMMAR TABLES</p>
+        <h1 id="forms-title">Verb &amp; adjective forms</h1>
+        <p class="muted" id="forms-intro">Every verb with ich, du, er/sie/es, wir, ihr and sie/Sie, plus its Perfekt form. Adjectives show Komparativ and Superlativ.</p>
+      </div>
+      <div class="seg" role="group" aria-label="Choose verbs or adjectives">
+        <button type="button" id="tab-verbs" aria-pressed="true">Verbs</button>
+        <button type="button" id="tab-adjectives" aria-pressed="false">Adjectives</button>
+      </div>
+      <div class="vocab-filters forms-filters">
+        <label>Topic<select id="forms-topic"><option value="All">All topics</option></select></label>
+        <label>Search German or English<input type="search" id="forms-search" placeholder="Try gehen or to go"></label>
+      </div>
+      <div class="vocab-toolbar">
+        <p id="forms-count" role="status"></p>
+        <div class="actions"><a class="btn" id="forms-back" href="./vocabulary.html">Back to vocabulary</a></div>
+      </div>
+      <div id="forms-table"></div>
+      <p id="forms-status" role="status" aria-live="polite"></p>
+      <p class="muted small">Separable verbs split in a sentence: <span lang="de">ich stehe … auf</span>. Perfekt shows the helper verb: <span lang="de">ist gegangen</span>, <span lang="de">hat gemacht</span>. Adjectives marked “—” have no comparative/superlative in normal use.</p>
+    </section>
+  </main>
+  <footer class="wrap footer"><span>Deutsch Daily · German A1</span><span>Forms generated from your vocabulary</span></footer>
+</body>
+</html>

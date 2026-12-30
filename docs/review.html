@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8faf5">
+  <meta name="description" content="Spaced repetition review that mixes your German A1 topics so similar words stop blurring together.">
+  <title>Spaced repetition review | Deutsch Daily</title>
+  <script src="./theme.js"></script>
+  <link rel="stylesheet" href="./styles.css">
+  <script defer src="./speech.js"></script>
+  <script defer src="./content.js"></script>
+  <script defer src="./companion-vocabulary.js"></script>
+  <script defer src="./additional-vocabulary.js"></script>
+  <script defer src="./vocabulary-topics.js"></script>
+  <script defer src="./vocab-entries.js"></script>
+  <script defer src="./srs-core.js"></script>
+  <script defer src="./review.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to review</a>
+  <header class="top">
+    <div class="wrap top-inner">
+      <a class="brand" href="./index.html"><span>Deutsch <em>Daily</em><small>GERMAN A1 PRACTICE</small></span></a>
+      <nav aria-label="Main navigation">
+        <a href="./index.html">Practice</a>
+        <a href="./index.html#plan">Study plan</a>
+        <a href="./vocabulary.html">Vocabulary</a>
+        <a href="./review.html" aria-current="page">Review</a>
+        <a href="./index.html#progress">Progress</a>
+      </nav>
+    </div>
+  </header>
+  <main id="main" class="wrap main">
+    <section class="panel pad stack" aria-labelledby="review-title">
+      <div>
+        <p class="vocab-kicker">SPACED REPETITION</p>
+        <h1 id="review-title">Mixed topic review</h1>
+        <p class="muted">Pick the topics you have already studied. Words from all of them are shuffled together — never the same topic twice in a row where possible, and look-alike words are kept apart — so you recall each word on its own, not from its neighbours.</p>
+      </div>
+      <div id="review-root"></div>
+      <details>
+        <summary>How the scheduling works</summary>
+        <p>Each word you grade gets a next-review date. <strong>Again</strong> brings it back in this session and tomorrow. <strong>Hard</strong> returns it soon, <strong>Good</strong> after a growing gap (1 day, then 3 days, then multiplied by your ease factor), and <strong>Easy</strong> after the longest gap. Words that are due are always shown before new words, and new words are introduced gradually inside your session size. Your schedule is saved in this browser only.</p>
+      </details>
+    </section>
+  </main>
+  <footer class="wrap footer"><span>Deutsch Daily · German A1</span><span>Review schedule saved in this browser</span></footer>
+</body>
+</html>
