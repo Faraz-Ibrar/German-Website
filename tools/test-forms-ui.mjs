@@ -110,8 +110,8 @@ check('mobile cards: sections, ich preview, grid labels, Perfekt', () => {
   for (const label of ['ich', 'wir', 'du', 'ihr', 'er/sie/es', 'sie/Sie']) {
     assert.match(html(), new RegExp(`forms-grid-label">${label.replace('/', '\\/')}<`), label);
   }
-  assert.match(html(), /form-card-perfekt"><span>Perfekt<\/span><span class="form-card-perfekt-value" lang="de"><strong class="forms-perfekt-aux">ist<\/strong> <strong class="forms-perfekt-part">ausgezogen<\/strong><\/span>/);
-  assert.match(html(), /form-card-preview" lang="de">ziehe <strong class="sep-prefix">aus<\/strong>/);
+  assert.match(html(), /form-card-perfekt"><span>Perfekt<\/span><span class="form-card-perfekt-value" lang="de" translate="no"><strong class="forms-perfekt-aux">ist<\/strong> <strong class="forms-perfekt-part">ausgezogen<\/strong><\/span>/);
+  assert.match(html(), /form-card-preview" lang="de" translate="no">ziehe <strong class="sep-prefix">aus<\/strong>/);
 });
 
 check('first card expanded by default, others collapsed', () => {
@@ -153,15 +153,15 @@ check('adjectives: desktop columns and mobile Komparativ cards', () => {
   assert.equal(els['#forms-count'].textContent, '2 adjectives');
 });
 
-check('cache-busting v=20261230e on forms assets and all pages', () => {
+check('cache-busting v=20261230f on forms assets and all pages', () => {
   for (const page of ['forms', 'index', 'vocabulary', 'review', 'session']) {
     const src = readFileSync(new URL(`../docs/${page}.html`, import.meta.url), 'utf8');
-    assert.match(src, /styles\.css\?v=20261230e/, page + ' styles');
-    assert.match(src, /theme\.js\?v=20261230e/, page + ' theme');
-    assert.doesNotMatch(src, /20261230[abcd]/, page + ' no stale version');
+    assert.match(src, /styles\.css\?v=20261230f/, page + ' styles');
+    assert.match(src, /theme\.js\?v=20261230f/, page + ' theme');
+    assert.doesNotMatch(src, /20261230[abcde]/, page + ' no stale version');
   }
   const formsHtml = readFileSync(new URL('../docs/forms.html', import.meta.url), 'utf8');
-  assert.match(formsHtml, /forms\.js\?v=20261230e/);
+  assert.match(formsHtml, /forms\.js\?v=20261230f/);
 });
 
 check('responsive split at 900px in CSS', () => {
@@ -193,4 +193,24 @@ check('full-width page, single vertical scroll, no inner scroller', () => {
   assert.match(css, /\.forms-perfekt-aux \{ color: var\(--f-mint-text\); font-weight: 750; \}/);
 });
 
-console.log(`\n${passed}/9 forms UI checks passed`);
+check('compact fixed column proportions + notranslate German', () => {
+  const css = readFileSync(new URL('../docs/styles.css', import.meta.url), 'utf8');
+  assert.match(css, /\.forms-table \{ table-layout: fixed; width: 100%; \}/);
+  for (const [n, w] of [[1,22],[2,13],[3,13],[4,13],[5,13],[6,14],[7,12]]) {
+    assert.match(css, new RegExp(`\\.forms-table thead th:nth-child\\(${n}\\) \\{ width: ${w}%;`), 'col ' + n);
+  }
+  assert.match(css, /\.forms-table-adjectives thead th:nth-child\(1\) \{ width: 40%; \}/);
+  assert.match(css, /\.forms-table tbody :is\(th, td\) \{ padding: 10px 14px; \}/);
+  assert.match(css, /\.forms-sound \{ width: 36px; height: 36px; \}/);
+  // German never auto-translated by Chrome; English meanings stay translatable
+  assert.match(html(), /class="forms-results" translate="no"/);
+  assert.match(html(), /<td lang="de" translate="no">/);
+  assert.match(html(), /<strong lang="de" translate="no">gut<\/strong>/);
+  assert.match(html(), /class="forms-english" translate="yes">good<\/small>/);
+  const formsHtml = readFileSync(new URL('../docs/forms.html', import.meta.url), 'utf8');
+  assert.match(formsHtml, /<meta name="google" content="notranslate">/);
+  const sessionJs = readFileSync(new URL('../docs/session.js', import.meta.url), 'utf8');
+  assert.match(sessionJs, /lang="de" translate="no"/);
+});
+
+console.log(`\n${passed}/10 forms UI checks passed`);

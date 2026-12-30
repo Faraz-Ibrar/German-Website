@@ -162,11 +162,11 @@
         <div class="session-progress" role="progressbar" aria-label="Review progress" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${session.index + 1}"><span style="width:${pct}%"></span></div>
         <div class="session-card${session.revealed ? ' is-revealed' : ''}">
           ${session.revealed ? `
-          <p class="session-prompt-small" ${direction === 'de-en' ? 'lang="de"' : ''}>${wordHtml(prompt, direction === 'de-en')}</p>
-          <p class="session-word session-answer" ${direction === 'en-de' ? 'lang="de"' : ''}>${wordHtml(answer, direction === 'en-de')}</p>
+          <p class="session-prompt-small" ${direction === 'de-en' ? 'lang="de" translate="no"' : ''}>${wordHtml(prompt, direction === 'de-en')}</p>
+          <p class="session-word session-answer" ${direction === 'en-de' ? 'lang="de" translate="no"' : ''}>${wordHtml(answer, direction === 'en-de')}</p>
           <button class="session-listen" type="button" data-review="audio"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16 9c1.2 1.6 1.2 4.4 0 6M18.5 6.5c2.4 3.2 2.4 7.8 0 11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg> Listen</button>` : `
           <p class="session-kicker">${direction === 'en-de' ? 'Say it in German' : 'What does it mean in English?'}</p>
-          <p class="session-word session-prompt" ${direction === 'de-en' ? 'lang="de"' : ''}>${wordHtml(prompt, direction === 'de-en')}</p>`}
+          <p class="session-word session-prompt" ${direction === 'de-en' ? 'lang="de" translate="no"' : ''}>${wordHtml(prompt, direction === 'de-en')}</p>`}
         </div>
         <div class="session-below">
           ${session.revealed ? `

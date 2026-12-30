@@ -61,8 +61,8 @@
 
   function wordCell(entry, irregular, note) {
     return `<span class="forms-word-cell">${soundButton(entry)}<span class="forms-word-copy">` +
-      `<span class="forms-word-line"><strong lang="de">${esc(entry.german)}</strong></span>` +
-      `<small class="forms-english">${esc(entry.english)}</small>` +
+      `<span class="forms-word-line"><strong lang="de" translate="no">${esc(entry.german)}</strong></span>` +
+      `<small class="forms-english" translate="yes">${esc(entry.english)}</small>` +
       (note ? `<span class="revision-note">${esc(note)}</span>` : '') +
       `</span></span>`;
   }
@@ -87,16 +87,16 @@
   function verbRow(entry) {
     const c = forms.conjugateVerb(entry.german);
     const cells = VERB_COLUMNS
-      .map(([, i]) => `<td lang="de">${presentHtml(c.present[i], c.separable)}</td>`).join('');
+      .map(([, i]) => `<td lang="de" translate="no">${presentHtml(c.present[i], c.separable)}</td>`).join('');
     return `<tr><th scope="row">${wordCell(entry, c.irregular, c.note)}</th>${cells}` +
-      `<td class="forms-perfekt" lang="de">${perfektHtml(c.perfekt)}</td></tr>`;
+      `<td class="forms-perfekt" lang="de" translate="no">${perfektHtml(c.perfekt)}</td></tr>`;
   }
 
   function adjectiveRow(entry) {
     const f = forms.adjectiveForms(entry.german);
     return `<tr><th scope="row">${wordCell(entry, f.irregular, f.note)}</th>` +
-      `<td lang="de">${esc(f.comparative)}</td>` +
-      `<td class="forms-perfekt" lang="de"><strong>${esc(f.superlative)}</strong></td></tr>`;
+      `<td lang="de" translate="no">${esc(f.comparative)}</td>` +
+      `<td class="forms-perfekt" lang="de" translate="no"><strong>${esc(f.superlative)}</strong></td></tr>`;
   }
 
   function desktopTable(rows) {
@@ -118,7 +118,7 @@
       ? `<section class="forms-section-panel" aria-label="${esc(label)}">` +
         `<h2 class="forms-section-title">${esc(label)}</h2>` +
         `<div class="forms-scroll" tabindex="0" aria-label="${esc(label)} table">` +
-        `<table class="revision-table forms-table${type === 'adjectives' ? ' forms-table-adjectives' : ''}">` +
+        `<table translate="no" class="revision-table forms-table${type === 'adjectives' ? ' forms-table-adjectives' : ''}">` +
         `<caption class="sr-only">${esc(label)}. ${caption}</caption>` +
         `<thead><tr>${head}</tr></thead><tbody>${list.map(row).join('')}</tbody>` +
         `</table></div></section>`
@@ -134,7 +134,7 @@
      tapping expands an inner panel with the full grid. ---- */
   function gridCell(label, valueHtml) {
     return `<div class="forms-grid-cell"><span class="forms-grid-label">${esc(label)}</span>` +
-      `<span class="forms-grid-form" lang="de">${valueHtml}</span></div>`;
+      `<span class="forms-grid-form" lang="de" translate="no">${valueHtml}</span></div>`;
   }
 
   function verbCard(entry, index, expanded) {
@@ -147,13 +147,13 @@
     return `<article class="form-card${expanded ? ' is-open' : ''}">` +
       `<div class="form-card-head">${soundButton(entry)}` +
       `<button class="form-card-toggle" type="button" aria-expanded="${expanded}" aria-controls="${panelId}">` +
-      `<span class="form-card-word"><strong lang="de">${esc(entry.german)}</strong>` +
-      `<small>${esc(entry.english)}</small></span>` +
-      `<span class="form-card-preview" lang="de">${presentHtml(c.present[0], c.separable)}</span>` +
+      `<span class="form-card-word"><strong lang="de" translate="no">${esc(entry.german)}</strong>` +
+      `<small translate="yes">${esc(entry.english)}</small></span>` +
+      `<span class="form-card-preview" lang="de" translate="no">${presentHtml(c.present[0], c.separable)}</span>` +
       `<span class="form-card-chevron">${CHEVRON_SVG}</span></button></div>` +
       `<div class="form-card-panel" id="${panelId}"><div class="form-card-panel-inner">` +
       `<div class="forms-conj-grid">${grid}</div>` +
-      `<p class="form-card-perfekt"><span>Perfekt</span><span class="form-card-perfekt-value" lang="de">${perfektHtml(c.perfekt)}</span></p>` +
+      `<p class="form-card-perfekt"><span>Perfekt</span><span class="form-card-perfekt-value" lang="de" translate="no">${perfektHtml(c.perfekt)}</span></p>` +
       (c.note ? `<p class="revision-note">${esc(c.note)}</p>` : '') +
       `</div></div></article>`;
   }
@@ -166,9 +166,9 @@
     return `<article class="form-card${expanded ? ' is-open' : ''}">` +
       `<div class="form-card-head">${soundButton(entry)}` +
       `<button class="form-card-toggle" type="button" aria-expanded="${expanded}" aria-controls="${panelId}">` +
-      `<span class="form-card-word"><strong lang="de">${esc(entry.german)}</strong>` +
-      `<small>${esc(entry.english)}</small></span>` +
-      `<span class="form-card-preview" lang="de">${esc(f.comparative)}</span>` +
+      `<span class="form-card-word"><strong lang="de" translate="no">${esc(entry.german)}</strong>` +
+      `<small translate="yes">${esc(entry.english)}</small></span>` +
+      `<span class="form-card-preview" lang="de" translate="no">${esc(f.comparative)}</span>` +
       `<span class="form-card-chevron">${CHEVRON_SVG}</span></button></div>` +
       `<div class="form-card-panel" id="${panelId}"><div class="form-card-panel-inner">` +
       `<div class="forms-conj-grid forms-conj-grid-adjectives">${grid}</div>` +
@@ -279,7 +279,7 @@
     else url.searchParams.set('topic', topic);
     history.replaceState(null, '', url);
     tableRoot.innerHTML = rows.length
-      ? `<div class="forms-results">${desktopTable(rows)}${mobileCards(rows)}</div>`
+      ? `<div class="forms-results" translate="no">${desktopTable(rows)}${mobileCards(rows)}</div>`
       : '<p class="empty">No words match. Try another topic or search.</p>';
   }
 
