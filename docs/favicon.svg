@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="14" fill="#101613"/>
+  <rect x="13" y="13" width="34" height="38" rx="5" fill="none" stroke="#7dd8c3" stroke-width="3" opacity="0.45" transform="rotate(-7 30 32)"/>
+  <rect x="17" y="11" width="34" height="40" rx="5" fill="#18211c" stroke="#a7e8d4" stroke-width="3" transform="rotate(5 34 31)"/>
+  <text x="34" y="41" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="27" font-weight="700" fill="#f4f7f2">D</text>
+  <rect x="22" y="46" width="24" height="3.2" rx="1.6" fill="#f2c94c"/>
+  <rect x="22" y="46" width="8" height="3.2" rx="1.6" fill="#e4574d"/>
+</svg>
