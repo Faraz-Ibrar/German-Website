@@ -702,3 +702,298 @@ body.session-page :is(button, a):focus-visible {
   .session-progress span, .grade-btn, .session-show,
   .session-circle-btn, .session-listen { transition: none; }
 }
+
+/* Forms page redesign (Faraz's reference screenshots): desktop table,
+   mobile expandable cards. Tokens match the session page design
+   system — near-black + mint + coral in dark, polished light twin. */
+.forms-panel, .forms-expand-dialog {
+  --f-panel: #ffffff;
+  --f-card: #f7faf5;
+  --f-inner: #edf3ea;
+  --f-text: #17352a;
+  --f-muted: #4f6459;
+  --f-accent: #8fe3b0;
+  --f-accent-hover: #7ad69e;
+  --f-on-accent: #0a2417;
+  --f-mint-text: #14703f;
+  --f-coral: #bc3a30;
+  --f-border: #dde5da;
+  --f-border-soft: #e6ede3;
+  --f-btn: #ffffff;
+  --f-btn-hover: #eef3ec;
+  --f-shadow: 0 18px 44px rgba(23, 53, 42, .08);
+}
+:root[data-theme="dark"] .forms-panel,
+:root[data-theme="dark"] .forms-expand-dialog {
+  --f-panel: #0d1410;
+  --f-card: #101915;
+  --f-inner: #0a100c;
+  --f-text: #f2f5f0;
+  --f-muted: #a7bcae;
+  --f-accent: #93e6b4;
+  --f-accent-hover: #a8eec2;
+  --f-on-accent: #0a2417;
+  --f-mint-text: #93e6b4;
+  --f-coral: #f49a8d;
+  --f-border: rgba(143, 227, 176, .14);
+  --f-border-soft: rgba(143, 227, 176, .08);
+  --f-btn: #1a241e;
+  --f-btn-hover: #243129;
+  --f-shadow: 0 24px 60px rgba(0, 0, 0, .45);
+}
+body.forms-page { background: var(--background); }
+:root[data-theme="dark"] body.forms-page {
+  background:
+    radial-gradient(860px 520px at 50% -10%, rgba(143, 227, 176, .09), transparent 65%),
+    #090e0b;
+}
+.forms-panel {
+  background: var(--f-panel); color: var(--f-text);
+  border: 1px solid var(--f-border); border-radius: 28px;
+  box-shadow: var(--f-shadow);
+  padding: clamp(18px, 3.5vw, 34px);
+  gap: 18px;
+}
+.forms-panel .muted, .forms-panel .forms-note { color: var(--f-muted); }
+.forms-panel .sep-prefix { color: var(--f-coral); }
+.forms-head {
+  display: flex; flex-wrap: wrap; align-items: flex-start;
+  justify-content: space-between; gap: 14px 20px;
+}
+.forms-head-copy { min-width: 0; display: grid; gap: 3px; }
+.forms-panel .vocab-kicker { color: var(--f-mint-text); margin: 0; }
+.forms-panel h1 {
+  font: 500 clamp(2rem, 4.6vw, 2.9rem)/1.08 var(--serif);
+  letter-spacing: -.015em; overflow-wrap: anywhere;
+}
+.forms-subtitle { color: var(--f-muted); font-size: 1rem; }
+.forms-intro { font-size: .92rem; max-width: 62ch; }
+.forms-head-actions { flex: none; padding-top: 6px; }
+.forms-panel .btn, .forms-expand-dialog .btn {
+  min-height: 46px; padding: 10px 20px; border-radius: 999px;
+  font-weight: 650; transition: background .15s ease, transform .15s ease;
+}
+.forms-back-btn, .forms-dialog-btn {
+  background: transparent; color: var(--f-text);
+  border: 1px solid var(--f-border);
+}
+.forms-back-btn:hover, .forms-dialog-btn:hover { background: var(--f-btn-hover); }
+.forms-expand-btn, .forms-dialog-close {
+  background: var(--f-accent); color: var(--f-on-accent);
+  border: 1px solid var(--f-accent);
+}
+.forms-expand-btn:hover, .forms-dialog-close:hover {
+  background: var(--f-accent-hover); border-color: var(--f-accent-hover);
+}
+.forms-panel .btn:active { transform: scale(.97); }
+.forms-controls {
+  display: flex; flex-wrap: wrap; align-items: end;
+  justify-content: space-between; gap: 12px 20px;
+}
+.forms-tabs {
+  background: var(--f-inner); border: 1px solid var(--f-border-soft);
+  border-radius: 999px; padding: 4px; gap: 4px;
+}
+.forms-tabs button {
+  min-height: 40px; padding: 8px 20px; border-radius: 999px;
+  color: var(--f-muted); font-weight: 650;
+}
+.forms-tabs button[aria-pressed="true"] {
+  background: var(--f-accent); color: var(--f-on-accent);
+  border-color: transparent;
+}
+.forms-tabs button:hover { color: var(--f-text); background: var(--f-btn-hover); }
+.forms-tabs button[aria-pressed="true"]:hover { background: var(--f-accent-hover); color: var(--f-on-accent); }
+.forms-filters {
+  display: grid; grid-template-columns: minmax(180px, 1fr) minmax(200px, 1.2fr);
+  gap: 12px; flex: 1 1 420px; max-width: 640px;
+}
+.forms-filters label { color: var(--f-muted); font-size: .85rem; }
+.forms-panel :is(select, input[type="search"]) {
+  background: var(--f-card); color: var(--f-text);
+  border: 1px solid var(--f-border); border-radius: 14px;
+  min-height: 46px; padding: 10px 14px;
+}
+.forms-panel select {
+  background: var(--f-card) linear-gradient(45deg, transparent 50%, var(--f-mint-text) 50%) calc(100% - 18px) 52% / 6px 6px no-repeat;
+  padding-right: 34px;
+}
+.forms-panel :is(button, a, select, input):focus-visible,
+.forms-expand-dialog :is(button, a):focus-visible {
+  outline: 2px solid var(--f-accent); outline-offset: 3px;
+}
+#forms-status { color: var(--f-mint-text); min-height: 0; }
+#forms-status:empty { display: none; }
+.forms-note { max-width: 78ch; }
+
+/* Desktop table */
+.forms-mobile { display: none; }
+.forms-scroll {
+  background: var(--f-card); border: 1px solid var(--f-border);
+  border-radius: 22px; max-height: min(74vh, 820px);
+}
+.forms-table { min-width: 860px; font-size: 1rem; }
+.forms-table-adjectives { min-width: 560px; }
+.forms-table thead th {
+  background: var(--f-card); color: var(--f-muted);
+  font-size: .92rem; font-weight: 600; text-align: left;
+  padding: 16px; border-bottom: 1px solid var(--f-border-soft);
+}
+.forms-table tbody :is(th, td) {
+  padding: 15px 16px; vertical-align: middle;
+  border-top: 1px solid var(--f-border-soft);
+  white-space: nowrap; word-break: keep-all;
+}
+.forms-table tbody tr:first-child :is(th, td) { border-top: 0; }
+.forms-table tbody tr:nth-child(even) :is(td, th) { background: transparent; }
+.forms-table tbody tr:hover :is(td, th) { background: var(--f-inner); }
+.forms-table thead th:first-child, .forms-table tbody th:first-child {
+  background: var(--f-card); min-width: 230px; max-width: none;
+  box-shadow: 1px 0 0 var(--f-border-soft);
+}
+.forms-table tbody tr:hover th:first-child { background: var(--f-inner); }
+.forms-table tbody tr.forms-section th {
+  background: transparent; color: var(--f-mint-text);
+  font: 700 1rem/1.3 var(--sans); padding: 20px 16px 8px;
+  border-top: 1px solid var(--f-border-soft);
+}
+.forms-table tbody tr.forms-section:first-child th { border-top: 0; }
+.forms-table tbody tr.forms-section:hover th { background: transparent; }
+.forms-section-label { left: 16px; }
+.forms-word-cell { display: flex; align-items: center; gap: 13px; min-width: 0; }
+.forms-sound {
+  width: 40px; height: 40px; flex: none; padding: 0;
+  display: grid; place-items: center; border-radius: 50%;
+  background: var(--f-inner); color: var(--f-mint-text);
+  border: 1px solid var(--f-border-soft); cursor: pointer;
+  transition: background .15s ease, transform .15s ease;
+}
+.forms-sound svg { width: 18px; height: 18px; }
+.forms-sound:hover { background: var(--f-btn-hover); }
+.forms-sound:active { transform: scale(.92); }
+.forms-word-copy { display: grid; gap: 1px; min-width: 0; }
+.forms-word-line { display: inline-flex; align-items: center; gap: 8px; }
+.forms-word-line strong { font-size: 1.02rem; }
+.forms-english { color: var(--f-muted); font-size: .88rem; font-weight: 400; }
+.forms-panel .forms-badge {
+  margin: 0; background: transparent; color: var(--f-muted);
+  border-color: var(--f-border); font-size: .62rem; padding: 1px 7px;
+}
+.forms-panel .forms-badge.is-irregular {
+  color: var(--f-coral); border-color: var(--f-coral); background: transparent;
+}
+.forms-perfekt strong { font-weight: 700; }
+.forms-panel .revision-note { color: var(--f-muted); }
+
+/* Expand dialog in the same design language */
+dialog.forms-expand-dialog {
+  background: var(--f-panel); color: var(--f-text);
+  border: 1px solid var(--f-border); border-radius: 26px;
+}
+.forms-expand-head {
+  background: var(--f-panel); border-bottom: 1px solid var(--f-border-soft);
+  padding: 16px 20px;
+}
+.forms-expand-head h2 { font: 500 1.5rem/1.15 var(--serif); }
+.forms-expand-body { background: var(--f-panel); padding: 16px; }
+.forms-expand-body .forms-results { flex: 1; min-width: 0; min-height: 0; display: flex; }
+.forms-expand-body .forms-desktop { flex: 1; min-width: 0; display: flex; }
+.forms-expand-body .forms-scroll { flex: 1; max-height: none; }
+dialog.forms-expand-dialog:fullscreen { background: var(--f-panel); }
+
+/* Mobile forms: expandable word cards, no table (<900px) */
+@media (max-width: 899px) {
+  .forms-panel { border-radius: 24px; padding: 18px 14px 20px; }
+  .forms-head-actions { width: 100%; padding-top: 2px; }
+  .forms-head-actions .btn { flex: 1; }
+  .forms-controls { display: grid; }
+  .forms-tabs { justify-self: start; }
+  .forms-filters { grid-template-columns: 1fr; max-width: none; }
+  .forms-desktop { display: none; }
+  .forms-mobile { display: grid; gap: 10px; }
+  .forms-mobile-section {
+    display: flex; align-items: baseline; justify-content: space-between;
+    gap: 12px; padding: 14px 6px 2px;
+  }
+  .forms-mobile-section:first-child { padding-top: 4px; }
+  .forms-mobile-section h2 {
+    color: var(--f-mint-text); font: 700 1.05rem/1.3 var(--sans);
+    letter-spacing: 0;
+  }
+  .forms-mobile-section span { color: var(--f-muted); font-size: .95rem; }
+  .form-card {
+    background: var(--f-card); border: 1px solid var(--f-border-soft);
+    border-radius: 20px; overflow: hidden;
+  }
+  .form-card-head {
+    display: flex; align-items: center; gap: 12px; padding: 13px 14px;
+  }
+  .form-card-head .forms-sound { width: 38px; height: 38px; }
+  .form-card-toggle {
+    flex: 1; min-width: 0; min-height: 48px;
+    display: flex; align-items: center; gap: 12px;
+    background: transparent; border: 0; padding: 0; cursor: pointer;
+    color: var(--f-text); text-align: left; font-family: var(--sans);
+  }
+  .form-card-word { display: grid; gap: 1px; min-width: 0; margin-right: auto; }
+  .form-card-word strong {
+    font-size: 1.08rem; line-height: 1.25; overflow-wrap: anywhere;
+  }
+  .form-card-word small { color: var(--f-muted); font-size: .88rem; line-height: 1.3; }
+  .form-card-preview {
+    flex: none; font-size: 1.05rem; white-space: nowrap;
+  }
+  .form-card-chevron {
+    flex: none; display: grid; place-items: center;
+    color: var(--f-muted); transition: transform .25s ease;
+  }
+  .form-card-chevron svg { width: 19px; height: 19px; }
+  .form-card.is-open .form-card-chevron { transform: rotate(180deg); }
+  .form-card-panel {
+    display: grid; grid-template-rows: 0fr; visibility: hidden;
+    transition: grid-template-rows .32s ease, visibility .32s;
+  }
+  .form-card.is-open .form-card-panel {
+    grid-template-rows: 1fr; visibility: visible;
+  }
+  .form-card-panel-inner {
+    min-height: 0; overflow: hidden;
+    margin: 0 12px 12px; padding: 15px 16px;
+    background: var(--f-inner); border-radius: 16px;
+    display: grid; gap: 12px;
+  }
+  .forms-conj-grid {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 11px 18px;
+  }
+  .forms-grid-cell {
+    display: flex; align-items: baseline; gap: 10px; min-width: 0;
+  }
+  .forms-grid-label {
+    flex: none; min-width: 52px; color: var(--f-muted); font-size: .9rem;
+  }
+  .forms-grid-form { font-size: 1.02rem; overflow-wrap: anywhere; }
+  .form-card-perfekt {
+    display: flex; align-items: baseline; gap: 10px;
+    border-top: 1px solid var(--f-border-soft); padding-top: 11px;
+  }
+  .form-card-perfekt span { min-width: 52px; color: var(--f-muted); font-size: .9rem; }
+  .form-card-perfekt strong { font-size: 1.02rem; }
+  /* Expanded dialog on mobile shows the same cards, scrollable */
+  .forms-expand-body { overflow-y: auto; padding: 12px; }
+  .forms-expand-body .forms-results { display: block; }
+  .forms-expand-body .forms-desktop { display: none; }
+  dialog.forms-expand-dialog { border-radius: 0; }
+  .forms-expand-head { padding: 12px 14px; }
+  .forms-expand-head h2 { font-size: 1.2rem; }
+}
+@media (max-width: 420px) {
+  .forms-conj-grid { gap: 10px 12px; }
+  .forms-grid-label { min-width: 46px; font-size: .85rem; }
+  .form-card-preview { font-size: .98rem; }
+  .form-card-word strong { font-size: 1rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .form-card-panel, .form-card-chevron,
+  .forms-panel .btn, .forms-sound { transition: none; }
+}

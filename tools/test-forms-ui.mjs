@@ -1,0 +1,169 @@
+/* Smoke tests for the forms page UI (docs/forms.js rendering):
+   desktop table columns, mobile expandable cards, toggle behaviour,
+   cache-busting. Run: node tools/test-forms-ui.mjs */
+import { createRequire } from 'node:module';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+
+const require = createRequire(import.meta.url);
+const germanForms = require('../docs/german-forms.js');
+
+let passed = 0;
+function check(name, fn) {
+  fn();
+  passed += 1;
+  console.log('ok -', name);
+}
+
+/* ---- Minimal DOM stub sufficient for forms.js ---- */
+class El {
+  constructor() {
+    this.value = '';
+    this.textContent = '';
+    this.innerHTML = '';
+    this.href = '';
+    this.disabled = false;
+    this.open = false;
+    this.options = [{ value: 'All' }];
+    this.attrs = {};
+    this.listeners = {};
+  }
+  add(option) { this.options.push(option); }
+  setAttribute(name, value) { this.attrs[name] = value; }
+  getAttribute(name) { return this.attrs[name]; }
+  addEventListener(name, fn) { this.listeners[name] = fn; }
+  querySelector() { return null; }
+  contains() { return true; }
+  focus() {}
+}
+class OptionStub {
+  constructor(text, value) { this.text = text; this.value = value; }
+}
+
+const els = {};
+for (const sel of ['#forms-topic', '#forms-search', '#forms-table', '#forms-count',
+  '#forms-status', '#forms-back', '#forms-title', '#tab-verbs', '#tab-adjectives',
+  '#forms-expand', '#forms-expand-dialog', '#forms-expand-body',
+  '#forms-expand-title', '#forms-expand-close', '#forms-fullscreen']) {
+  els[sel] = new El();
+}
+els['#forms-topic'].value = 'All';
+els['#forms-search'].value = '';
+
+const entries = [
+  { german: 'ausziehen', english: 'move out', category: 'Verbs', topics: ['Home & household'] },
+  { german: 'waschen', english: 'wash', category: 'Verbs', topics: ['Home & household'] },
+  { german: 'wohnen', english: 'live / reside', category: 'Verbs', topics: ['Home & household'] },
+  { german: 'gut', english: 'good', category: 'Adjectives', topics: ['Home & household'] },
+  { german: 'klein', english: 'small', category: 'Adjectives', topics: ['Home & household'] }
+];
+
+let documentClick = null;
+const sandbox = {
+  console,
+  URL,
+  URLSearchParams,
+  Option: OptionStub,
+  location: { search: '?topic=Home%20%26%20household', href: 'https://example.test/forms.html?topic=Home%20%26%20household' },
+  history: { replaceState() {} },
+  document: {
+    querySelector: sel => els[sel],
+    addEventListener: (name, fn) => { if (name === 'click') documentClick = fn; },
+    createComment: () => ({})
+  }
+};
+sandbox.window = {
+  DD_VOCAB_ENTRIES: entries,
+  DD_FORMS: germanForms,
+  DD_VOCAB_TOPIC_NAMES: ['Home & household'],
+  DD_SPEECH: { play() {} }
+};
+vm.createContext(sandbox);
+vm.runInContext(readFileSync(new URL('../docs/forms.js', import.meta.url), 'utf8'), sandbox);
+
+const html = () => els['#forms-table'].innerHTML;
+
+check('header shows topic title and count subtitle', () => {
+  assert.equal(els['#forms-title'].textContent, 'Home & household');
+  assert.equal(els['#forms-count'].textContent, '3 verbs, irregular first');
+});
+
+check('desktop table columns match reference order plus Perfekt', () => {
+  const heads = [...html().matchAll(/<th scope="col">([^<]+)<\/th>/g)].map(m => m[1]);
+  assert.deepEqual(heads, ['Verb', 'ich', 'du', 'er / sie / es', 'ihr', 'wir / sie / Sie', 'Perfekt']);
+  assert.match(html(), /Irregular verbs \(2\)/);
+  assert.match(html(), /Regular verbs \(1\)/);
+  assert.match(html(), /ziehe <strong class="sep-prefix">aus<\/strong>/);
+  assert.match(html(), /ist ausgezogen/);
+  assert.match(html(), /forms-badge is-irregular/);
+});
+
+check('mobile cards: sections, ich preview, grid labels, Perfekt', () => {
+  assert.match(html(), /forms-mobile-section"><h2>Irregular verbs \(2\)<\/h2><span>ich<\/span>/);
+  assert.match(html(), /forms-mobile-section"><h2>Regular verbs \(1\)<\/h2>/);
+  for (const label of ['ich', 'wir', 'du', 'ihr', 'er/sie/es', 'sie/Sie']) {
+    assert.match(html(), new RegExp(`forms-grid-label">${label.replace('/', '\\/')}<`), label);
+  }
+  assert.match(html(), /form-card-perfekt"><span>Perfekt<\/span><strong lang="de">ist ausgezogen<\/strong>/);
+  assert.match(html(), /form-card-preview" lang="de">ziehe <strong class="sep-prefix">aus<\/strong>/);
+});
+
+check('first card expanded by default, others collapsed', () => {
+  const toggles = [...html().matchAll(/aria-expanded="(true|false)"/g)].map(m => m[1]);
+  assert.deepEqual(toggles, ['true', 'false', 'false']);
+  assert.match(html(), /<article class="form-card is-open">/);
+  assert.match(html(), /aria-controls="forms-panel-verbs-0"/);
+  assert.match(html(), /id="forms-panel-verbs-0"/);
+});
+
+check('card toggle flips aria-expanded and is-open via delegation', () => {
+  const classes = new Set();
+  const card = { classList: { toggle: name => {
+    if (classes.has(name)) { classes.delete(name); return false; }
+    classes.add(name); return true;
+  } } };
+  const toggle = new El();
+  toggle.setAttribute('aria-expanded', 'false');
+  toggle.closest = sel => (sel === '.form-card' ? card : null);
+  const event = { target: { closest: sel => (sel === '.form-card-toggle' ? toggle : null) } };
+  documentClick(event);
+  assert.equal(toggle.getAttribute('aria-expanded'), 'true');
+  assert.ok(classes.has('is-open'));
+  documentClick(event);
+  assert.equal(toggle.getAttribute('aria-expanded'), 'false');
+  assert.ok(!classes.has('is-open'));
+});
+
+check('adjectives: desktop columns and mobile Komparativ cards', () => {
+  els['#tab-adjectives'].listeners.click();
+  const heads = [...html().matchAll(/<th scope="col">([^<]+)<\/th>/g)].map(m => m[1]);
+  assert.deepEqual(heads, ['Adjective', 'Komparativ', 'Superlativ']);
+  assert.match(html(), /<span>Komparativ<\/span>/);
+  assert.match(html(), /forms-grid-label">Komparativ</);
+  assert.match(html(), /forms-grid-label">Superlativ</);
+  assert.match(html(), /besser/);
+  assert.equal(els['#forms-count'].textContent, '2 adjectives, irregular first');
+});
+
+check('cache-busting v=20261230d on forms assets and all pages', () => {
+  for (const page of ['forms', 'index', 'vocabulary', 'review', 'session']) {
+    const src = readFileSync(new URL(`../docs/${page}.html`, import.meta.url), 'utf8');
+    assert.match(src, /styles\.css\?v=20261230d/, page + ' styles');
+    assert.match(src, /theme\.js\?v=20261230d/, page + ' theme');
+    assert.doesNotMatch(src, /20261230c/, page + ' no stale version');
+  }
+  const formsHtml = readFileSync(new URL('../docs/forms.html', import.meta.url), 'utf8');
+  assert.match(formsHtml, /forms\.js\?v=20261230d/);
+});
+
+check('responsive split at 900px in CSS', () => {
+  const css = readFileSync(new URL('../docs/styles.css', import.meta.url), 'utf8');
+  assert.match(css, /@media \(max-width: 899px\)/);
+  assert.match(css, /\.forms-mobile \{ display: none; \}/);
+  assert.match(css, /\.forms-desktop \{ display: none; \}/);
+  assert.match(css, /\.form-card-panel \{[^}]*grid-template-rows: 0fr/);
+  assert.match(css, /\.form-card\.is-open \.form-card-panel \{\s*grid-template-rows: 1fr/);
+});
+
+console.log(`\n${passed}/8 forms UI checks passed`);

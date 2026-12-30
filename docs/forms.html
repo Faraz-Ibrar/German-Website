@@ -6,18 +6,18 @@
   <meta name="theme-color" content="#f8faf5">
   <meta name="description" content="German A1 verb conjugations and adjective forms for every vocabulary topic.">
   <title>Verb &amp; adjective forms | Deutsch Daily</title>
-  <script src="./theme.js?v=20261230c"></script>
-  <link rel="stylesheet" href="./styles.css?v=20261230c">
+  <script src="./theme.js?v=20261230d"></script>
+  <link rel="stylesheet" href="./styles.css?v=20261230d">
   <script defer src="./speech.js"></script>
   <script defer src="./content.js"></script>
   <script defer src="./companion-vocabulary.js"></script>
   <script defer src="./additional-vocabulary.js"></script>
   <script defer src="./vocabulary-topics.js"></script>
   <script defer src="./vocab-entries.js"></script>
-  <script defer src="./german-forms.js"></script>
-  <script defer src="./forms.js"></script>
+  <script defer src="./german-forms.js?v=20261230d"></script>
+  <script defer src="./forms.js?v=20261230d"></script>
 </head>
-<body>
+<body class="forms-page">
   <a class="skip" href="#main">Skip to forms</a>
   <header class="top">
     <div class="wrap top-inner">
@@ -33,37 +33,39 @@
   </header>
   <main id="main" class="wrap main">
     <section class="panel pad stack forms-panel" aria-labelledby="forms-title">
-      <div>
-        <p class="vocab-kicker">GRAMMAR TABLES</p>
-        <h1 id="forms-title">Verb &amp; adjective forms</h1>
-        <p class="muted" id="forms-intro">Irregular verbs first, then regular verbs — every person (ich, du, Sie, er, sie, es, wir, ihr, Sie, sie) plus the Perfekt form. Adjectives show Komparativ and Superlativ, irregular ones first.</p>
+      <div class="forms-head">
+        <div class="forms-head-copy">
+          <p class="vocab-kicker">GRAMMAR TABLES</p>
+          <h1 id="forms-title">Verb conjugations</h1>
+          <p class="forms-subtitle" id="forms-count" role="status"></p>
+          <p class="muted forms-intro" id="forms-intro">Irregular first, then regular. On a phone, tap a word card to see every form.</p>
+        </div>
+        <div class="actions forms-head-actions">
+          <a class="btn forms-back-btn" id="forms-back" href="./vocabulary.html">Back to vocabulary</a>
+          <button class="btn primary forms-expand-btn" id="forms-expand" type="button" aria-haspopup="dialog">Expand table</button>
+        </div>
       </div>
-      <div class="seg" role="group" aria-label="Choose verbs or adjectives">
-        <button type="button" id="tab-verbs" aria-pressed="true">Verbs</button>
-        <button type="button" id="tab-adjectives" aria-pressed="false">Adjectives</button>
-      </div>
-      <div class="vocab-filters forms-filters">
-        <label>Topic<select id="forms-topic"><option value="All">All topics</option></select></label>
-        <label>Search German or English<input type="search" id="forms-search" placeholder="Try gehen or to go"></label>
-      </div>
-      <div class="vocab-toolbar">
-        <p id="forms-count" role="status"></p>
-        <div class="actions">
-          <button class="btn primary" id="forms-expand" type="button" aria-haspopup="dialog">⛶ Expand table</button>
-          <a class="btn" id="forms-back" href="./vocabulary.html">Back to vocabulary</a>
+      <div class="forms-controls">
+        <div class="seg forms-tabs" role="group" aria-label="Choose verbs or adjectives">
+          <button type="button" id="tab-verbs" aria-pressed="true">Verbs</button>
+          <button type="button" id="tab-adjectives" aria-pressed="false">Adjectives</button>
+        </div>
+        <div class="vocab-filters forms-filters">
+          <label>Topic<select id="forms-topic"><option value="All">All topics</option></select></label>
+          <label>Search German or English<input type="search" id="forms-search" placeholder="Try gehen or to go"></label>
         </div>
       </div>
       <div id="forms-table"></div>
       <p id="forms-status" role="status" aria-live="polite"></p>
-      <p class="muted small">Separable verbs split in a sentence: <span lang="de">ich stehe <strong class="sep-prefix">auf</strong></span> — the coloured part goes to the end. Perfekt shows the helper verb: <span lang="de">ist gegangen</span>, <span lang="de">hat gemacht</span>. Adjectives marked “—” have no comparative/superlative in normal use.</p>
+      <p class="muted small forms-note">Separable verbs split in a sentence: <span lang="de">ich stehe <strong class="sep-prefix">auf</strong></span> — the coral part goes to the end. Perfekt shows the helper verb: <span lang="de">ist gegangen</span>, <span lang="de">hat gemacht</span>. Adjectives marked “—” have no comparative/superlative in normal use.</p>
     </section>
   </main>
   <dialog id="forms-expand-dialog" class="forms-expand-dialog" aria-modal="true" aria-labelledby="forms-expand-title">
     <div class="forms-expand-head">
       <h2 id="forms-expand-title">Verb conjugations</h2>
       <div class="actions">
-        <button class="btn" id="forms-fullscreen" type="button">Fullscreen</button>
-        <button class="btn primary" id="forms-expand-close" type="button" aria-label="Close expanded table">✕ Close</button>
+        <button class="btn forms-dialog-btn" id="forms-fullscreen" type="button">Fullscreen</button>
+        <button class="btn primary forms-dialog-close" id="forms-expand-close" type="button" aria-label="Close expanded table">✕ Close</button>
       </div>
     </div>
     <div class="forms-expand-body" id="forms-expand-body"></div>
