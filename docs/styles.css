@@ -437,3 +437,82 @@ dialog .dialog-head { position: sticky; top: 0; z-index: 1; padding: 15px 19px; 
 .cloud-sync-fields input { width: 100%; }
 .sync-panel h3 { font-size: 1.05rem; }
 @media (max-width: 650px) { .cloud-sync-fields { grid-template-columns: 1fr; } }
+
+/* Forms page: irregular-first sections, expand dialog, overflow fix.
+   The panel is a grid; without minmax(0,1fr) the 1000px+ table forced
+   the whole page wider than the screen and cut off the first column. */
+.forms-panel { grid-template-columns: minmax(0, 1fr); }
+.forms-panel > * { min-width: 0; }
+#forms-table { min-width: 0; max-width: 100%; }
+.forms-scroll {
+  max-width: 100%; overflow: auto; max-height: min(72vh, 760px);
+  overscroll-behavior: contain;
+}
+.forms-table { min-width: 1080px; font-size: .94rem; }
+.forms-table-adjectives { min-width: 580px; }
+.forms-table thead th { padding: 8px 9px; z-index: 3; }
+.forms-table tbody :is(th, td) { padding: 7px 9px; }
+.forms-table thead th:first-child, .forms-table tbody th:first-child {
+  min-width: 136px; max-width: 190px;
+}
+.forms-table thead th:first-child { z-index: 4; }
+.forms-table tbody th:first-child { z-index: 2; }
+.forms-table tbody tr:nth-child(even) :is(td, th) { background: var(--surface-soft); }
+.forms-table tbody tr:hover :is(td, th) { background: var(--tile); }
+.forms-table .forms-english { color: var(--muted); font-size: .92em; }
+.forms-word { flex-wrap: wrap; gap: 5px; }
+.forms-table .sound-btn { width: 28px; height: 28px; font-size: .78rem; border-radius: 8px; }
+.sep-prefix { color: var(--brick); font-weight: 750; }
+.forms-badge {
+  display: inline-block; margin-top: 3px; padding: 1px 7px; border-radius: 999px;
+  font-size: .68rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase;
+  border: 1px solid var(--soft-border); color: var(--muted); background: var(--tile);
+  white-space: nowrap;
+}
+.forms-badge.is-irregular {
+  color: var(--brick); background: var(--pale-brick); border-color: var(--warm-border);
+}
+.forms-table tbody tr.forms-section th {
+  background: var(--light-green); color: var(--deep);
+  font: 650 1rem/1.3 var(--serif); letter-spacing: .01em;
+  padding: 10px 12px; border-block: 1px solid var(--soft-border);
+}
+.forms-table tbody tr.forms-section:hover th { background: var(--light-green); }
+.forms-section-label { position: sticky; left: 12px; display: inline-block; }
+#forms-expand { min-height: 44px; }
+#forms-expand:disabled { opacity: .52; cursor: default; }
+
+/* Expand-table dialog (ChatGPT-style pop-out) */
+dialog.forms-expand-dialog {
+  width: min(1280px, calc(100vw - 24px));
+  height: min(92dvh, 980px); max-height: 92dvh;
+  padding: 0; overflow: hidden;
+}
+dialog.forms-expand-dialog[open] { display: flex; flex-direction: column; }
+.forms-expand-head {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 10px; padding: 12px 16px; background: var(--white);
+  border-bottom: 1px solid var(--line); flex: none;
+}
+.forms-expand-head h2 { font-size: 1.3rem; min-width: 0; }
+.forms-expand-head .btn { min-height: 44px; }
+.forms-expand-body { flex: 1; min-height: 0; display: flex; padding: 12px; background: var(--white); }
+.forms-expand-body .forms-scroll { flex: 1; min-width: 0; max-height: none; height: 100%; }
+dialog.forms-expand-dialog:fullscreen {
+  width: 100vw; height: 100dvh; max-height: 100dvh; border: 0; border-radius: 0;
+  background: var(--white);
+}
+@media (max-width: 650px) {
+  .forms-scroll { max-height: 68dvh; border-radius: 10px; }
+  .forms-table { min-width: 960px; font-size: .86rem; }
+  .forms-table-adjectives { min-width: 500px; }
+  .forms-table thead th, .forms-table tbody :is(th, td) { padding: 6px 7px; }
+  .forms-table thead th:first-child, .forms-table tbody th:first-child { min-width: 118px; }
+  dialog.forms-expand-dialog {
+    width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh;
+    margin: 0; inset: 0; border: 0; border-radius: 0;
+  }
+  .forms-expand-head { padding: 10px 12px; }
+  .forms-expand-head h2 { font-size: 1.05rem; flex: 1 1 140px; }
+  .forms-expand-body { padding: 8px; }
+}

@@ -181,10 +181,25 @@
     return { present: present, partizip: partizip, aux: aux, note: (irr && irr.note) || '' };
   }
 
+  /* Irregular = conjugation does not follow the regular rule: listed in
+     IRREGULAR (stem change, modal, sein/haben/werden, strong Partizip II),
+     or a separable compound whose base verb is irregular (ankommen from
+     kommen). Separability alone is NOT irregularity: abholen, aufmachen,
+     einkaufen conjugate regularly, so they count as regular. A sein
+     auxiliary alone (passieren, reisen) is regular too. */
+  function isIrregularVerb(entry) {
+    var infinitive = String(entry || '').trim().replace(/^sich\s+/i, '');
+    if (IRREGULAR[infinitive]) return true;
+    var prefix = SEPARABLE[infinitive];
+    return !!(prefix && IRREGULAR[infinitive.slice(prefix.length)]);
+  }
+
   /* Conjugate a vocabulary entry such as "aufstehen", "sich treffen",
      "fernsehen". Returns display-ready forms:
-     { infinitive, reflexive, separable, present:[6 strings],
-       perfekt: "ist aufgestanden" | "hat gemacht" | "—", note } */
+     { infinitive, reflexive, separable, irregular, present:[6 strings],
+       perfekt: "ist aufgestanden" | "hat gemacht" | "—", note }
+     Separable present forms are written cleanly as "hole ab" (the UI
+     highlights the trailing prefix); no ellipsis dots. */
   function conjugateVerb(entry) {
     var text = String(entry || '').trim();
     var reflexive = false;
@@ -199,7 +214,7 @@
     if (prefix) {
       var base = infinitive.slice(prefix.length);
       var baseForms = conjugateBase(base);
-      var present = baseForms.present.map(function (form) { return form + ' … ' + prefix; });
+      var present = baseForms.present.map(function (form) { return form + ' ' + prefix; });
       var partizip;
       if (IRREGULAR[infinitive] && IRREGULAR[infinitive].partizip) {
         partizip = IRREGULAR[infinitive].partizip;
@@ -220,8 +235,11 @@
 
     if (reflexive) {
       result.present = result.present.map(function (form, i) {
-        return form.replace(' … ', ' ' + REFLEXIVE[i] + ' … ') +
-          (form.indexOf(' … ') === -1 ? ' ' + REFLEXIVE[i] : '');
+        if (prefix) {
+          /* "stehe auf" -> "stehe mich auf" */
+          return form.slice(0, form.length - prefix.length) + REFLEXIVE[i] + ' ' + prefix;
+        }
+        return form + ' ' + REFLEXIVE[i];
       });
     }
 
@@ -230,6 +248,7 @@
       infinitive: (reflexive ? 'sich ' : '') + infinitive,
       reflexive: reflexive,
       separable: prefix,
+      irregular: isIrregularVerb(infinitive),
       present: result.present,
       partizip: result.partizip,
       aux: result.aux,
@@ -280,27 +299,63 @@
     super: null, links: null, rechts: null, recht: null
   };
 
+  function regularAdjective(base) {
+    return [base + 'er',
+      'am ' + base + (!/isch$/.test(base) && /(d|t|s|ß|x|z|sch)$/.test(base) ? 'esten' : 'sten')];
+  }
+
+  /* Irregular adjective = comparison differs from the regular rule (gut ->
+     besser, umlaut set alt/warm/..., e-drop dunkel/teuer, müde/neu/frisch)
+     or there is no comparison at all (rosa, kaputt, ...). Overrides that
+     merely spell out the regular result (frei, nass, offen, lieb, wenig) count
+     as regular. */
+  function isIrregularAdjective(entry) {
+    var base = String(entry || '').trim();
+    if (!Object.prototype.hasOwnProperty.call(ADJECTIVE_FORMS, base)) return false;
+    var known = ADJECTIVE_FORMS[base];
+    if (!known) return true;
+    var regular = regularAdjective(base);
+    return known[0] !== regular[0] || 'am ' + known[1] !== regular[1];
+  }
+
   function adjectiveForms(entry) {
     var base = String(entry || '').trim();
+    var irregular = isIrregularAdjective(base);
     if (Object.prototype.hasOwnProperty.call(ADJECTIVE_FORMS, base)) {
       var known = ADJECTIVE_FORMS[base];
       if (!known) {
-        return { base: base, comparative: '—', superlative: '—',
+        return { base: base, comparative: '—', superlative: '—', irregular: true,
                  note: 'No comparative/superlative in normal use.' };
       }
-      return { base: base, comparative: known[0], superlative: 'am ' + known[1], note: '' };
+      return { base: base, comparative: known[0], superlative: 'am ' + known[1],
+               irregular: irregular, note: '' };
     }
     /* Regular: +er / am +sten, with -e- after d, t, s, ß, x, z, sch
        (interessant -> am interessantesten, heiß -> am heißesten). */
-    var comparative = base + 'er';
-    var superlative = 'am ' + base + (!/isch$/.test(base) && /(d|t|s|ß|x|z|sch)$/.test(base) ? 'esten' : 'sten');
-    return { base: base, comparative: comparative, superlative: superlative, note: '' };
+    var regular = regularAdjective(base);
+    return { base: base, comparative: regular[0], superlative: regular[1],
+             irregular: false, note: '' };
+  }
+
+  /* Split vocabulary entries into irregular-first / regular groups for the
+     forms tables. Input order (alphabetical) is preserved within each
+     group. `kind` is 'verbs' or 'adjectives'. */
+  function groupByRegularity(entries, kind) {
+    var test = kind === 'adjectives' ? isIrregularAdjective : isIrregularVerb;
+    var irregular = [], regular = [];
+    (entries || []).forEach(function (entry) {
+      (test(entry && entry.german) ? irregular : regular).push(entry);
+    });
+    return { irregular: irregular, regular: regular };
   }
 
   var api = {
     PERSONS: PERSONS,
     conjugateVerb: conjugateVerb,
     adjectiveForms: adjectiveForms,
+    isIrregularVerb: isIrregularVerb,
+    isIrregularAdjective: isIrregularAdjective,
+    groupByRegularity: groupByRegularity,
     irregularCount: Object.keys(IRREGULAR).length,
     separableCount: Object.keys(SEPARABLE).length
   };

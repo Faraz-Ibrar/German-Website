@@ -32,11 +32,11 @@
     </div>
   </header>
   <main id="main" class="wrap main">
-    <section class="panel pad stack" aria-labelledby="forms-title">
+    <section class="panel pad stack forms-panel" aria-labelledby="forms-title">
       <div>
         <p class="vocab-kicker">GRAMMAR TABLES</p>
         <h1 id="forms-title">Verb &amp; adjective forms</h1>
-        <p class="muted" id="forms-intro">Every verb with ich, du, er/sie/es, wir, ihr and sie/Sie, plus its Perfekt form. Adjectives show Komparativ and Superlativ.</p>
+        <p class="muted" id="forms-intro">Irregular verbs first, then regular verbs — every person (ich, du, Sie, er, sie, es, wir, ihr, Sie, sie) plus the Perfekt form. Adjectives show Komparativ and Superlativ, irregular ones first.</p>
       </div>
       <div class="seg" role="group" aria-label="Choose verbs or adjectives">
         <button type="button" id="tab-verbs" aria-pressed="true">Verbs</button>
@@ -48,13 +48,26 @@
       </div>
       <div class="vocab-toolbar">
         <p id="forms-count" role="status"></p>
-        <div class="actions"><a class="btn" id="forms-back" href="./vocabulary.html">Back to vocabulary</a></div>
+        <div class="actions">
+          <button class="btn primary" id="forms-expand" type="button" aria-haspopup="dialog">⛶ Expand table</button>
+          <a class="btn" id="forms-back" href="./vocabulary.html">Back to vocabulary</a>
+        </div>
       </div>
       <div id="forms-table"></div>
       <p id="forms-status" role="status" aria-live="polite"></p>
-      <p class="muted small">Separable verbs split in a sentence: <span lang="de">ich stehe … auf</span>. Perfekt shows the helper verb: <span lang="de">ist gegangen</span>, <span lang="de">hat gemacht</span>. Adjectives marked “—” have no comparative/superlative in normal use.</p>
+      <p class="muted small">Separable verbs split in a sentence: <span lang="de">ich stehe <strong class="sep-prefix">auf</strong></span> — the coloured part goes to the end. Perfekt shows the helper verb: <span lang="de">ist gegangen</span>, <span lang="de">hat gemacht</span>. Adjectives marked “—” have no comparative/superlative in normal use.</p>
     </section>
   </main>
+  <dialog id="forms-expand-dialog" class="forms-expand-dialog" aria-modal="true" aria-labelledby="forms-expand-title">
+    <div class="forms-expand-head">
+      <h2 id="forms-expand-title">Verb conjugations</h2>
+      <div class="actions">
+        <button class="btn" id="forms-fullscreen" type="button">Fullscreen</button>
+        <button class="btn primary" id="forms-expand-close" type="button" aria-label="Close expanded table">✕ Close</button>
+      </div>
+    </div>
+    <div class="forms-expand-body" id="forms-expand-body"></div>
+  </dialog>
   <footer class="wrap footer"><span>Deutsch Daily · German A1</span><span>Forms generated from your vocabulary</span></footer>
 </body>
 </html>

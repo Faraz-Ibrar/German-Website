@@ -85,16 +85,21 @@ check('inseparable prefixes and -ieren take no ge-', () => {
 });
 
 check('separable verbs', () => {
-  verb('aufstehen', ['stehe … auf', 'stehst … auf', 'steht … auf', 'stehen … auf', 'steht … auf', 'stehen … auf'], 'ist aufgestanden');
-  verb('fernsehen', ['sehe … fern', 'siehst … fern', 'sieht … fern', 'sehen … fern', 'seht … fern', 'sehen … fern'], 'hat ferngesehen');
-  verb('anfangen', ['fange … an', 'fängst … an', 'fängt … an', 'fangen … an', 'fangt … an', 'fangen … an'], 'hat angefangen');
-  verb('einladen', ['lade … ein', 'lädst … ein', 'lädt … ein', 'laden … ein', 'ladet … ein', 'laden … ein'], 'hat eingeladen');
-  verb('anziehen', ['ziehe … an', 'ziehst … an', 'zieht … an', 'ziehen … an', 'zieht … an', 'ziehen … an'], 'hat angezogen');
-  verb('ausziehen', ['ziehe … aus', 'ziehst … aus', 'zieht … aus', 'ziehen … aus', 'zieht … aus', 'ziehen … aus'], 'ist ausgezogen');
-  verb('ankommen', ['komme … an', 'kommst … an', 'kommt … an', 'kommen … an', 'kommt … an', 'kommen … an'], 'ist angekommen');
-  verb('einkaufen', ['kaufe … ein', 'kaufst … ein', 'kauft … ein', 'kaufen … ein', 'kauft … ein', 'kaufen … ein'], 'hat eingekauft');
-  verb('wehtun', ['tue … weh', 'tust … weh', 'tut … weh', 'tun … weh', 'tut … weh', 'tun … weh'], 'hat wehgetan');
-  verb('zuhören', ['höre … zu', 'hörst … zu', 'hört … zu', 'hören … zu', 'hört … zu', 'hören … zu'], 'hat zugehört');
+  verb('aufstehen', ['stehe auf', 'stehst auf', 'steht auf', 'stehen auf', 'steht auf', 'stehen auf'], 'ist aufgestanden');
+  verb('fernsehen', ['sehe fern', 'siehst fern', 'sieht fern', 'sehen fern', 'seht fern', 'sehen fern'], 'hat ferngesehen');
+  verb('anfangen', ['fange an', 'fängst an', 'fängt an', 'fangen an', 'fangt an', 'fangen an'], 'hat angefangen');
+  verb('einladen', ['lade ein', 'lädst ein', 'lädt ein', 'laden ein', 'ladet ein', 'laden ein'], 'hat eingeladen');
+  verb('anziehen', ['ziehe an', 'ziehst an', 'zieht an', 'ziehen an', 'zieht an', 'ziehen an'], 'hat angezogen');
+  verb('ausziehen', ['ziehe aus', 'ziehst aus', 'zieht aus', 'ziehen aus', 'zieht aus', 'ziehen aus'], 'ist ausgezogen');
+  verb('ankommen', ['komme an', 'kommst an', 'kommt an', 'kommen an', 'kommt an', 'kommen an'], 'ist angekommen');
+  verb('einkaufen', ['kaufe ein', 'kaufst ein', 'kauft ein', 'kaufen ein', 'kauft ein', 'kaufen ein'], 'hat eingekauft');
+  verb('wehtun', ['tue weh', 'tust weh', 'tut weh', 'tun weh', 'tut weh', 'tun weh'], 'hat wehgetan');
+  verb('zuhören', ['höre zu', 'hörst zu', 'hört zu', 'hören zu', 'hört zu', 'hören zu'], 'hat zugehört');
+  verb('abholen', ['hole ab', 'holst ab', 'holt ab', 'holen ab', 'holt ab', 'holen ab'], 'hat abgeholt');
+  // No ellipsis dots anywhere in separable display forms.
+  for (const v of ['aufstehen', 'abholen', 'ankommen', 'fernsehen']) {
+    assert.ok(forms.conjugateVerb(v).present.every(f => !f.includes('…')), v + ' has no dots');
+  }
 });
 
 check('reflexive verbs', () => {
@@ -273,6 +278,52 @@ check('verb column order ich/du/Sie/er/sie/es/wir/ihr/Sie/sie', () => {
   assert.deepEqual(order.map(i => besuchen[i]),
     ['besuche', 'besuchst', 'besuchen', 'besucht', 'besucht', 'besucht',
      'besuchen', 'besucht', 'besuchen', 'besuchen']);
+});
+
+check('irregular classification: conjugation, not separability', () => {
+  // Irregular: modals, sein/haben, stem change, strong Partizip,
+  // and separable compounds of irregular bases.
+  for (const v of ['sein', 'haben', 'können', 'wissen', 'geben', 'fahren',
+                   'ankommen', 'abfahren', 'fernsehen', 'aufstehen',
+                   'sich treffen', 'sich waschen', 'wehtun', 'unterschreiben']) {
+    assert.equal(forms.isIrregularVerb(v), true, v + ' irregular');
+    assert.equal(forms.conjugateVerb(v).irregular, true, v + ' flag');
+  }
+  // Regular: plain, -ieren, inseparable, sein-auxiliary-only, and
+  // separable-but-regular compounds.
+  for (const v of ['machen', 'arbeiten', 'studieren', 'besuchen',
+                   'passieren', 'reisen', 'abholen', 'aufmachen',
+                   'einkaufen', 'anklicken', 'aufräumen', 'zuhören']) {
+    assert.equal(forms.isIrregularVerb(v), false, v + ' regular');
+    assert.equal(forms.conjugateVerb(v).irregular, false, v + ' flag');
+  }
+  for (const a of ['gut', 'viel', 'gern', 'hoch', 'alt', 'warm', 'dunkel',
+                   'teuer', 'müde', 'neu', 'frisch', 'früh', 'rosa', 'kaputt']) {
+    assert.equal(forms.isIrregularAdjective(a), true, a + ' irregular');
+    assert.equal(forms.adjectiveForms(a).irregular, true, a + ' flag');
+  }
+  // Overrides that spell out the regular result stay regular.
+  for (const a of ['klein', 'schnell', 'interessant', 'frei', 'nass', 'offen', 'lieb', 'wenig']) {
+    assert.equal(forms.isIrregularAdjective(a), false, a + ' regular');
+    assert.equal(forms.adjectiveForms(a).irregular, false, a + ' flag');
+  }
+});
+
+check('groupByRegularity: irregular first, alphabetical within group', () => {
+  const travel = ['abfahren', 'abholen', 'ankommen', 'aussteigen', 'einsteigen',
+                  'fahren', 'fliegen', 'gehen', 'kommen', 'laufen', 'parken', 'reisen']
+    .map(german => ({ german, english: german }));
+  const groups = forms.groupByRegularity(travel, 'verbs');
+  assert.deepEqual(groups.regular.map(e => e.german), ['abholen', 'parken', 'reisen']);
+  assert.deepEqual(groups.irregular.map(e => e.german),
+    ['abfahren', 'ankommen', 'aussteigen', 'einsteigen', 'fahren', 'fliegen',
+     'gehen', 'kommen', 'laufen']);
+  const adjs = ['alt', 'billig', 'gut', 'klein', 'rosa', 'schnell']
+    .map(german => ({ german, english: german }));
+  const adjGroups = forms.groupByRegularity(adjs, 'adjectives');
+  assert.deepEqual(adjGroups.irregular.map(e => e.german), ['alt', 'gut', 'rosa']);
+  assert.deepEqual(adjGroups.regular.map(e => e.german), ['billig', 'klein', 'schnell']);
+  assert.deepEqual(forms.groupByRegularity([], 'verbs'), { irregular: [], regular: [] });
 });
 
 console.log('\nAll ' + passed + ' test groups passed.');
