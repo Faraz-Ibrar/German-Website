@@ -49,10 +49,6 @@
     return `<button class="forms-sound" type="button" data-sound="${esc(entry.german)}" aria-label="Play German pronunciation of ${esc(entry.german)}">${SPEAKER_SVG}</button>`;
   }
 
-  function badge(irregular) {
-    return `<span class="forms-badge ${irregular ? 'is-irregular' : 'is-regular'}">${irregular ? 'Irregular' : 'Regular'}</span>`;
-  }
-
   /* Separable present form "ziehe aus" -> stem + coral prefix, so the
      split reads as one unit without ellipsis dots. */
   function presentHtml(form, prefix) {
@@ -65,10 +61,19 @@
 
   function wordCell(entry, irregular, note) {
     return `<span class="forms-word-cell">${soundButton(entry)}<span class="forms-word-copy">` +
-      `<span class="forms-word-line"><strong lang="de">${esc(entry.german)}</strong>${badge(irregular)}</span>` +
+      `<span class="forms-word-line"><strong lang="de">${esc(entry.german)}</strong></span>` +
       `<small class="forms-english">${esc(entry.english)}</small>` +
       (note ? `<span class="revision-note">${esc(note)}</span>` : '') +
       `</span></span>`;
+  }
+
+  /* Perfekt "ist ausgezogen" -> mint bold auxiliary + bold participle
+     (Faraz's screenshot). "—" (no Perfekt) stays plain. */
+  function perfektHtml(perfekt) {
+    const match = /^(ist|hat|sind|haben)\s+(.+)$/.exec(perfekt);
+    if (!match) return `<strong>${esc(perfekt)}</strong>`;
+    return `<strong class="forms-perfekt-aux">${esc(match[1])}</strong> ` +
+      `<strong class="forms-perfekt-part">${esc(match[2])}</strong>`;
   }
 
   /* Desktop columns (Faraz's reference): Verb | ich | du | er / sie / es |
@@ -78,18 +83,13 @@
   const VERB_COLUMNS = [
     ['ich', 0], ['du', 1], ['er / sie / es', 2], ['ihr', 4], ['wir / sie / Sie', 5]
   ];
-  const VERB_COLSPAN = VERB_COLUMNS.length + 2; // verb + persons + perfekt
-
-  function sectionRow(label, colspan) {
-    return `<tr class="forms-section"><th scope="colgroup" colspan="${colspan}"><span class="forms-section-label">${esc(label)}</span></th></tr>`;
-  }
 
   function verbRow(entry) {
     const c = forms.conjugateVerb(entry.german);
     const cells = VERB_COLUMNS
       .map(([, i]) => `<td lang="de">${presentHtml(c.present[i], c.separable)}</td>`).join('');
     return `<tr><th scope="row">${wordCell(entry, c.irregular, c.note)}</th>${cells}` +
-      `<td class="forms-perfekt" lang="de"><strong>${esc(c.perfekt)}</strong></td></tr>`;
+      `<td class="forms-perfekt" lang="de">${perfektHtml(c.perfekt)}</td></tr>`;
   }
 
   function adjectiveRow(entry) {
@@ -106,25 +106,27 @@
       ? ['Verb', ...VERB_COLUMNS.map(([label]) => label), 'Perfekt']
       : ['Adjective', 'Komparativ', 'Superlativ'])
       .map(label => `<th scope="col">${esc(label)}</th>`).join('');
-    const colspan = type === 'verbs' ? VERB_COLSPAN : 3;
     const row = type === 'verbs' ? verbRow : adjectiveRow;
-    const body =
-      (groups.irregular.length
-        ? sectionRow(`Irregular ${noun} (${groups.irregular.length})`, colspan) +
-          groups.irregular.map(row).join('')
-        : '') +
-      (groups.regular.length
-        ? sectionRow(`Regular ${noun} (${groups.regular.length})`, colspan) +
-          groups.regular.map(row).join('')
-        : '');
     const caption = type === 'verbs'
-      ? 'Verb conjugations, irregular verbs first then regular verbs: ich, du, er sie es, ihr, wir sie Sie, and the Perfekt form.'
-      : 'Adjective forms, irregular adjectives first then regular: base form, comparative (Komparativ) and superlative (Superlativ).';
-    return `<div class="forms-desktop"><div class="vocab-scroll forms-scroll" tabindex="0" ` +
-      `aria-label="${type === 'verbs' ? 'Verb conjugation' : 'Adjective forms'} table, irregular first">` +
-      `<table class="revision-table forms-table${type === 'adjectives' ? ' forms-table-adjectives' : ''}">` +
-      `<caption class="sr-only">${caption}</caption>` +
-      `<thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div></div>`;
+      ? 'Verb conjugations: ich, du, er sie es, ihr, wir sie Sie, and the Perfekt form.'
+      : 'Adjective forms: base form, comparative (Komparativ) and superlative (Superlativ).';
+    /* Irregular and Regular are SEPARATE rounded panels (screenshot),
+       each with its mint section title inside the panel top, then the
+       column header row, then the rows. No inner vertical scroller:
+       the page is the only vertical scroll. */
+    const panel = (label, list) => list.length
+      ? `<section class="forms-section-panel" aria-label="${esc(label)}">` +
+        `<h2 class="forms-section-title">${esc(label)}</h2>` +
+        `<div class="forms-scroll" tabindex="0" aria-label="${esc(label)} table">` +
+        `<table class="revision-table forms-table${type === 'adjectives' ? ' forms-table-adjectives' : ''}">` +
+        `<caption class="sr-only">${esc(label)}. ${caption}</caption>` +
+        `<thead><tr>${head}</tr></thead><tbody>${list.map(row).join('')}</tbody>` +
+        `</table></div></section>`
+      : '';
+    return `<div class="forms-desktop">` +
+      panel(`Irregular ${noun} (${groups.irregular.length})`, groups.irregular) +
+      panel(`Regular ${noun} (${groups.regular.length})`, groups.regular) +
+      `</div>`;
   }
 
   /* ---- Mobile cards (<900px): one rounded card per word. The header
@@ -151,7 +153,7 @@
       `<span class="form-card-chevron">${CHEVRON_SVG}</span></button></div>` +
       `<div class="form-card-panel" id="${panelId}"><div class="form-card-panel-inner">` +
       `<div class="forms-conj-grid">${grid}</div>` +
-      `<p class="form-card-perfekt"><span>Perfekt</span><strong lang="de">${esc(c.perfekt)}</strong></p>` +
+      `<p class="form-card-perfekt"><span>Perfekt</span><span class="form-card-perfekt-value" lang="de">${perfektHtml(c.perfekt)}</span></p>` +
       (c.note ? `<p class="revision-note">${esc(c.note)}</p>` : '') +
       `</div></div></article>`;
   }
@@ -211,8 +213,7 @@
       `${type === 'verbs' ? 'Verb conjugations' : 'Adjective forms'} · ${topicLabel}`;
     if (typeof dialog.showModal === 'function') dialog.showModal();
     else dialog.setAttribute('open', '');
-    const scroll = results.querySelector('.forms-scroll');
-    if (scroll) { scroll.scrollLeft = 0; scroll.scrollTop = 0; }
+    results.querySelectorAll('.forms-scroll').forEach(el => { el.scrollLeft = 0; });
     dialogBody.scrollTop = 0;
     closeButton.focus();
   }
@@ -265,11 +266,9 @@
     title.textContent = topic === 'All'
       ? (type === 'verbs' ? 'Verb conjugations' : 'Adjective forms')
       : topic;
-    count.textContent = rows.length
-      ? `${rows.length} ${type}, irregular first` +
-        (topic === 'All' ? ' · all topics' : '') +
-        (search.value.trim() ? ` · matching “${search.value.trim()}”` : '')
-      : `0 ${type}${topic === 'All' ? ' · all topics' : ''}`;
+    count.textContent = `${rows.length} ${type}` +
+      (topic === 'All' ? ' · all topics' : '') +
+      (search.value.trim() ? ` · matching “${search.value.trim()}”` : '');
     expandButton.disabled = !rows.length;
     back.href = topic === 'All'
       ? './vocabulary.html'

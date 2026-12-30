@@ -86,17 +86,22 @@ const html = () => els['#forms-table'].innerHTML;
 
 check('header shows topic title and count subtitle', () => {
   assert.equal(els['#forms-title'].textContent, 'Home & household');
-  assert.equal(els['#forms-count'].textContent, '3 verbs, irregular first');
+  assert.equal(els['#forms-count'].textContent, '3 verbs');
 });
 
 check('desktop table columns match reference order plus Perfekt', () => {
   const heads = [...html().matchAll(/<th scope="col">([^<]+)<\/th>/g)].map(m => m[1]);
-  assert.deepEqual(heads, ['Verb', 'ich', 'du', 'er / sie / es', 'ihr', 'wir / sie / Sie', 'Perfekt']);
-  assert.match(html(), /Irregular verbs \(2\)/);
-  assert.match(html(), /Regular verbs \(1\)/);
+  const cols = ['Verb', 'ich', 'du', 'er / sie / es', 'ihr', 'wir / sie / Sie', 'Perfekt'];
+  assert.deepEqual(heads, [...cols, ...cols]); // header row in EACH panel
+  // Irregular and Regular are separate rounded panels, mint title inside top
+  const panels = [...html().matchAll(/<section class="forms-section-panel"[^>]*><h2 class="forms-section-title">([^<]+)<\/h2>/g)].map(m => m[1]);
+  assert.deepEqual(panels, ['Irregular verbs (2)', 'Regular verbs (1)']);
+  assert.equal((html().match(/class="forms-scroll"/g) || []).length, 2);
   assert.match(html(), /ziehe <strong class="sep-prefix">aus<\/strong>/);
-  assert.match(html(), /ist ausgezogen/);
-  assert.match(html(), /forms-badge is-irregular/);
+  // Perfekt: mint bold auxiliary + bold participle
+  assert.match(html(), /<strong class="forms-perfekt-aux">ist<\/strong> <strong class="forms-perfekt-part">ausgezogen<\/strong>/);
+  assert.match(html(), /<strong class="forms-perfekt-aux">hat<\/strong> <strong class="forms-perfekt-part">gewohnt<\/strong>/);
+  assert.doesNotMatch(html(), /forms-badge/);
 });
 
 check('mobile cards: sections, ich preview, grid labels, Perfekt', () => {
@@ -105,7 +110,7 @@ check('mobile cards: sections, ich preview, grid labels, Perfekt', () => {
   for (const label of ['ich', 'wir', 'du', 'ihr', 'er/sie/es', 'sie/Sie']) {
     assert.match(html(), new RegExp(`forms-grid-label">${label.replace('/', '\\/')}<`), label);
   }
-  assert.match(html(), /form-card-perfekt"><span>Perfekt<\/span><strong lang="de">ist ausgezogen<\/strong>/);
+  assert.match(html(), /form-card-perfekt"><span>Perfekt<\/span><span class="form-card-perfekt-value" lang="de"><strong class="forms-perfekt-aux">ist<\/strong> <strong class="forms-perfekt-part">ausgezogen<\/strong><\/span>/);
   assert.match(html(), /form-card-preview" lang="de">ziehe <strong class="sep-prefix">aus<\/strong>/);
 });
 
@@ -138,23 +143,25 @@ check('card toggle flips aria-expanded and is-open via delegation', () => {
 check('adjectives: desktop columns and mobile Komparativ cards', () => {
   els['#tab-adjectives'].listeners.click();
   const heads = [...html().matchAll(/<th scope="col">([^<]+)<\/th>/g)].map(m => m[1]);
-  assert.deepEqual(heads, ['Adjective', 'Komparativ', 'Superlativ']);
+  assert.deepEqual(heads, ['Adjective', 'Komparativ', 'Superlativ', 'Adjective', 'Komparativ', 'Superlativ']);
+  const panels = [...html().matchAll(/forms-section-title">([^<]+)</g)].map(m => m[1]);
+  assert.deepEqual(panels, ['Irregular adjectives (1)', 'Regular adjectives (1)']);
   assert.match(html(), /<span>Komparativ<\/span>/);
   assert.match(html(), /forms-grid-label">Komparativ</);
   assert.match(html(), /forms-grid-label">Superlativ</);
   assert.match(html(), /besser/);
-  assert.equal(els['#forms-count'].textContent, '2 adjectives, irregular first');
+  assert.equal(els['#forms-count'].textContent, '2 adjectives');
 });
 
-check('cache-busting v=20261230d on forms assets and all pages', () => {
+check('cache-busting v=20261230e on forms assets and all pages', () => {
   for (const page of ['forms', 'index', 'vocabulary', 'review', 'session']) {
     const src = readFileSync(new URL(`../docs/${page}.html`, import.meta.url), 'utf8');
-    assert.match(src, /styles\.css\?v=20261230d/, page + ' styles');
-    assert.match(src, /theme\.js\?v=20261230d/, page + ' theme');
-    assert.doesNotMatch(src, /20261230c/, page + ' no stale version');
+    assert.match(src, /styles\.css\?v=20261230e/, page + ' styles');
+    assert.match(src, /theme\.js\?v=20261230e/, page + ' theme');
+    assert.doesNotMatch(src, /20261230[abcd]/, page + ' no stale version');
   }
   const formsHtml = readFileSync(new URL('../docs/forms.html', import.meta.url), 'utf8');
-  assert.match(formsHtml, /forms\.js\?v=20261230d/);
+  assert.match(formsHtml, /forms\.js\?v=20261230e/);
 });
 
 check('responsive split at 900px in CSS', () => {
@@ -166,4 +173,24 @@ check('responsive split at 900px in CSS', () => {
   assert.match(css, /\.form-card\.is-open \.form-card-panel \{\s*grid-template-rows: 1fr/);
 });
 
-console.log(`\n${passed}/8 forms UI checks passed`);
+check('full-width page, single vertical scroll, no inner scroller', () => {
+  const css = readFileSync(new URL('../docs/styles.css', import.meta.url), 'utf8');
+  // Forms page takes the whole screen width
+  assert.match(css, /body\.forms-page \.wrap \{[^}]*width: 100%; max-width: none;/);
+  assert.match(css, /body\.forms-page \.wrap \{[^}]*padding-inline: clamp\(16px, 3vw, 40px\);/);
+  assert.match(css, /\.forms-section-panel \{[^}]*width: 100%;/);
+  // No inner vertical scroller on the table wrapper anywhere in the file
+  for (const rule of css.matchAll(/\.forms-scroll[^{]*\{([^}]*)\}/g)) {
+    assert.doesNotMatch(rule[1], /max-height:\s+(?!none\b)/, 'forms-scroll max-height: ' + rule[1]);
+    assert.doesNotMatch(rule[1], /overflow:\s*auto/, 'forms-scroll overflow auto');
+    assert.doesNotMatch(rule[1], /overflow-y:\s*auto/, 'forms-scroll overflow-y auto');
+    assert.doesNotMatch(rule[1], /height:\s*100%/, 'forms-scroll fixed height');
+  }
+  assert.match(css, /\.forms-scroll \{[^}]*overflow-x: auto; overflow-y: hidden;/);
+  // Only the expand dialog body scrolls vertically (single scroll there)
+  assert.match(css, /\.forms-expand-body \{[^}]*overflow-y: auto;/);
+  // Perfekt auxiliary mint, participle bold
+  assert.match(css, /\.forms-perfekt-aux \{ color: var\(--f-mint-text\); font-weight: 750; \}/);
+});
+
+console.log(`\n${passed}/9 forms UI checks passed`);
