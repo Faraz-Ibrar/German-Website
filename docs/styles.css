@@ -385,30 +385,12 @@ dialog .dialog-head { position: sticky; top: 0; z-index: 1; padding: 15px 19px; 
 .review-topic { border-bottom: 0; border-radius: 8px; }
 .review-topic:hover { background: var(--tile); }
 .review-topic input { width: 18px; height: 18px; accent-color: var(--primary); flex: none; }
-.review-session .prompt { padding-block: 4px; }
-.review-grades .btn { flex-direction: column; gap: 2px; min-width: 104px; padding-block: 10px; }
-.review-grades .btn small { font-size: .78rem; font-weight: 550; opacity: .85; }
 @media (max-width: 650px) {
   .forms-filters { grid-template-columns: 1fr; }
   .forms-table { min-width: 780px; }
-  .review-grades .btn { flex: 1 1 40%; min-width: 0; }
 }
 
-/* Review day-buttons, sync panel, forms table nowrap (Faraz feedback) */
-.review-grades { display: flex; flex-wrap: wrap; gap: 8px; }
-.review-grades .btn {
-  flex: 1 1 96px; min-height: 56px; flex-direction: column; gap: 2px;
-  padding: 10px 8px; font-size: 1rem;
-}
-.review-grades .btn small { font-size: .74rem; font-weight: 550; opacity: .88; }
-.review-grades .grade-super { background: var(--grade-super-bg); border-color: var(--grade-super-bg); color: var(--grade-super-text); flex-basis: 150px; }
-.review-grades .grade-repeat { background: var(--grade-repeat-bg); border-color: var(--grade-repeat-bg); color: var(--grade-repeat-text); flex-basis: 150px; }
-.review-grades .grade-super:hover, .review-grades .grade-repeat:hover { filter: brightness(1.12); }
-.review-grades .grade-day-1 { background: var(--pale-brick); color: var(--brick); border-color: var(--warm-border); }
-.review-grades .grade-day-2 { background: var(--feedback-warm-bg); color: var(--deep); }
-.review-grades .grade-day-4 { background: var(--tile); color: var(--deep); border-color: var(--soft-border); }
-.review-grades .grade-day-6 { background: var(--light-green); color: var(--green); border-color: var(--soft-border); }
-.review-grades .grade-day-8 { background: var(--primary); color: var(--on-primary); border-color: var(--primary); }
+/* Sync panel, forms table nowrap (Faraz feedback) */
 .sync-panel { border-top: 1px solid var(--line); padding-top: 1.1rem; margin-top: .4rem; }
 .sync-panel h2 { font-size: 1.35rem; }
 .sync-paste { display: grid; gap: .4rem; font-weight: 650; }
@@ -423,8 +405,6 @@ dialog .dialog-head { position: sticky; top: 0; z-index: 1; padding: 15px 19px; 
 .forms-scroll { -webkit-overflow-scrolling: touch; scrollbar-width: thin; }
 .forms-scroll-hint { margin-top: .45rem; }
 @media (max-width: 650px) {
-  .review-grades .btn { flex: 1 1 30%; min-height: 58px; }
-  .review-grades .grade-super, .review-grades .grade-repeat { flex-basis: 46%; }
   .forms-table { min-width: 1020px; font-size: .88rem; }
   .forms-table-adjectives { min-width: 540px; }
   .forms-table thead th, .forms-table tbody :is(th, td) { padding-inline: 8px; }
@@ -519,103 +499,206 @@ dialog.forms-expand-dialog:fullscreen {
 }
 
 /* Standalone review session page (session.html): only the card,
-   Anki style. No header/nav/footer/setup markup exists there. */
-body.session-page { overflow: hidden; height: 100dvh; margin: 0; }
+   Anki style, matched to Faraz's reference design. No header/nav/
+   footer/setup markup exists there. Session-scoped design tokens;
+   dark is the reference look, light is equally polished. */
+body.session-page {
+  --s-bg: #f2f5ef;
+  --s-card: #ffffff;
+  --s-card-border: #dde5da;
+  --s-text: #17352a;
+  --s-muted: #4f6459;
+  --s-accent: #8fe3b0;
+  --s-accent-hover: #7ad69e;
+  --s-on-accent: #0a2417;
+  --s-btn: #eef3ec;
+  --s-btn-hover: #e2ecdf;
+  --s-btn-border: #d5e0d2;
+  --s-circle: #ffffff;
+  --s-track: #dde5da;
+  --s-der: #1f5fa6;
+  --s-die: #bc3a30;
+  --s-das: #14703f;
+  --s-shadow: 0 18px 44px rgba(23, 53, 42, .10);
+  overflow: hidden; height: 100dvh; margin: 0;
+  background:
+    radial-gradient(720px 460px at 50% -8%, rgba(143, 227, 176, .28), transparent 65%),
+    var(--s-bg);
+  color: var(--s-text);
+}
+:root[data-theme="dark"] body.session-page {
+  --s-bg: #090e0b;
+  --s-card: #101915;
+  --s-card-border: rgba(143, 227, 176, .13);
+  --s-text: #f2f5f0;
+  --s-muted: #a7bcae;
+  --s-accent: #93e6b4;
+  --s-accent-hover: #a8eec2;
+  --s-on-accent: #0a2417;
+  --s-btn: #1a241e;
+  --s-btn-hover: #243129;
+  --s-btn-border: rgba(143, 227, 176, .10);
+  --s-circle: #1a241e;
+  --s-track: #223028;
+  --s-der: #8ec5f2;
+  --s-die: #f49a8d;
+  --s-das: #8fe3b0;
+  --s-shadow: 0 24px 60px rgba(0, 0, 0, .45);
+  background:
+    radial-gradient(760px 480px at 50% -8%, rgba(143, 227, 176, .10), transparent 65%),
+    var(--s-bg);
+}
 body.session-page #session-root {
-  width: min(880px, 100%); margin-inline: auto; height: 100dvh;
-  padding: max(10px, env(safe-area-inset-top)) clamp(12px, 3vw, 28px)
-           max(12px, env(safe-area-inset-bottom));
-  display: flex; flex-direction: column; box-sizing: border-box;
+  width: min(600px, 100%); margin-inline: auto; height: 100dvh;
+  padding: max(16px, env(safe-area-inset-top)) 16px
+           max(16px, env(safe-area-inset-bottom));
+  box-sizing: border-box;
+}
+.review-session {
+  height: 100%; display: flex; flex-direction: column;
+  gap: clamp(10px, 1.8dvh, 16px);
 }
 .session-topbar {
-  display: flex; align-items: center; gap: 10px; flex-wrap: nowrap;
-  min-height: 44px;
+  display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px;
+  align-items: center; gap: 10px; flex: none;
 }
-.session-count { white-space: nowrap; font-size: 1.02rem; }
-.session-chip {
-  min-width: 0; overflow: hidden; text-overflow: ellipsis;
-  white-space: nowrap; margin-inline: auto;
+.session-circle-btn {
+  width: 44px; height: 44px; border-radius: 50%; padding: 0;
+  display: grid; place-items: center; cursor: pointer;
+  background: var(--s-circle); color: var(--s-text);
+  border: 1px solid var(--s-btn-border);
+  transition: background .15s ease, transform .15s ease;
 }
-.session-top-actions { display: inline-flex; align-items: center; gap: 4px; flex: none; }
-.session-top-actions .btn.link { white-space: nowrap; min-height: 44px; }
-.session-icon-btn {
-  width: 44px; height: 44px; min-height: 44px; padding: 0;
-  font-size: 1.15rem; line-height: 1; border-radius: 10px;
+.session-circle-btn:hover { background: var(--s-btn-hover); }
+.session-circle-btn:active { transform: scale(.94); }
+.session-heading { text-align: center; min-width: 0; display: grid; gap: 1px; }
+.session-heading strong {
+  font-size: .98rem; font-weight: 700; line-height: 1.25;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.session-heading span { font-size: .8rem; color: var(--s-muted); line-height: 1.3; }
+.session-progress {
+  flex: none; height: 4px; border-radius: 999px;
+  background: var(--s-track); overflow: hidden;
+}
+.session-progress span {
+  display: block; height: 100%; border-radius: inherit;
+  background: var(--s-accent); transition: width .35s ease;
 }
 .session-card {
-  flex: 1; min-height: 0; display: flex; flex-direction: column;
-  justify-content: center; gap: clamp(8px, 1.8dvh, 18px);
-  background: var(--white); border: 1px solid var(--line);
-  border-radius: 18px; box-shadow: var(--soft-shadow);
-  padding: clamp(16px, 3.5dvh, 34px) clamp(16px, 4vw, 36px);
+  flex: 1; min-height: 0;
+  display: flex; flex-direction: column; align-items: center;
+  justify-content: center; text-align: center;
+  gap: clamp(10px, 2dvh, 18px);
+  background: var(--s-card); border: 1px solid var(--s-card-border);
+  border-radius: 28px; box-shadow: var(--s-shadow);
+  padding: clamp(20px, 4dvh, 40px) clamp(18px, 5vw, 36px);
   overflow: hidden;
+  animation: session-card-in .28s ease both;
 }
-.session-direction { letter-spacing: .02em; }
-.session-prompt, .session-answer {
-  font-size: clamp(2.1rem, 7.5vw, 3.9rem); line-height: 1.12;
-  overflow-wrap: anywhere; hyphens: auto; padding: 0;
+@keyframes session-card-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
 }
-.session-card .feedback {
-  gap: clamp(8px, 1.6dvh, 14px);
-  padding: clamp(12px, 2.4dvh, 20px) clamp(12px, 3vw, 22px);
-}
-.session-card .feedback .session-answer { font-size: clamp(1.9rem, 6.5vw, 3.3rem); }
-.session-card [data-review="reveal"] {
-  min-height: 56px; padding-inline: 30px; font-size: 1.08rem;
-  align-self: flex-start;
-}
-.session-status { min-height: 1.2em; margin: 0; font-size: .88rem; }
-.session-status:empty { min-height: 0; }
-
-/* Grading buttons: exactly 7 (Super hard, Repeat, 1/2/4/6/8 days),
-   one equal-height row on desktop; mobile Super/Repeat share the top
-   row, then 1/2/4, then 6/8 — no giant stretched button. */
-.review-session .review-grades {
-  display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px;
-}
-.review-session .review-grades .btn {
-  flex: none; min-width: 0; min-height: 58px; height: 100%;
-  padding: 8px 6px; font-size: 1rem; white-space: normal;
+.session-kicker, .session-prompt-small {
+  margin: 0; color: var(--s-muted); font-size: 1rem; line-height: 1.4;
   overflow-wrap: anywhere;
 }
-.review-session .review-grades .btn small { font-size: .72rem; line-height: 1.25; }
-.review-session .review-grades .grade-super,
-.review-session .review-grades .grade-repeat { flex-basis: auto; }
-
-.review-summary {
-  margin-block: auto; padding: clamp(20px, 4dvh, 36px) clamp(18px, 4vw, 34px);
-  border-radius: 18px;
+.session-word {
+  margin: 0; font: 500 clamp(2.5rem, 10.5vw, 4.1rem)/1.1 var(--serif);
+  letter-spacing: -.01em; overflow-wrap: anywhere; hyphens: auto;
+  max-width: 100%;
 }
-.review-summary .actions .btn { min-height: 52px; }
-
-@media (max-width: 650px) {
-  body.session-page #session-root { padding-inline: 10px; }
-  .session-card { border-radius: 14px; padding: 14px 14px 16px; }
-  .session-prompt { font-size: clamp(1.95rem, 10vw, 2.7rem); }
-  .session-card .feedback .session-answer { font-size: clamp(1.75rem, 9vw, 2.4rem); }
-  .session-card .feedback { padding: 12px; }
-  .review-session .review-grades {
-    grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 7px;
-  }
-  .review-session .review-grades .grade-super,
-  .review-session .review-grades .grade-repeat { grid-column: span 3; }
-  .review-session .review-grades .grade-day-1,
-  .review-session .review-grades .grade-day-2,
-  .review-session .review-grades .grade-day-4 { grid-column: span 2; }
-  .review-session .review-grades .grade-day-6,
-  .review-session .review-grades .grade-day-8 { grid-column: span 3; }
-  .review-session .review-grades .btn {
-    min-height: 52px; padding: 6px 3px; font-size: .96rem;
-  }
-  .review-session .review-grades .btn small { font-size: .66rem; }
-  .session-chip { font-size: .76rem; padding: 3px 8px; }
-  .session-top-actions .btn.link { padding-inline: 6px; font-size: .92rem; }
-  .review-summary .actions { display: grid; grid-template-columns: 1fr; }
-  .review-summary .actions .btn { width: 100%; justify-content: center; }
+.session-answer { animation: session-card-in .3s ease both; }
+.article-der { color: var(--s-der); }
+.article-die { color: var(--s-die); }
+.article-das { color: var(--s-das); }
+.session-listen {
+  display: inline-flex; align-items: center; gap: 7px;
+  min-height: 42px; padding: 8px 20px; border-radius: 999px;
+  background: transparent; color: var(--s-text); cursor: pointer;
+  border: 1px solid var(--s-btn-border);
+  font: 600 .92rem/1 var(--sans);
+  transition: background .15s ease, transform .15s ease;
 }
-@media (max-height: 520px) {
-  .session-prompt { font-size: clamp(1.6rem, 6dvh, 2.4rem); }
-  .session-card .feedback .session-answer { font-size: clamp(1.45rem, 5.5dvh, 2rem); }
-  .review-session .review-grades .btn { min-height: 48px; }
-  .session-card { padding-block: 10px; }
+.session-listen:hover { background: var(--s-btn-hover); }
+.session-listen:active { transform: scale(.96); }
+.session-below { flex: none; display: grid; gap: 10px; }
+.session-hint, .session-question {
+  margin: 0; text-align: center; color: var(--s-muted);
+  font-size: .92rem; line-height: 1.4;
+}
+.session-question { color: var(--s-text); font-weight: 600; }
+.session-show {
+  width: 100%; min-height: 58px; border: 0; border-radius: 999px;
+  background: var(--s-accent); color: var(--s-on-accent);
+  font: 700 1.05rem/1 var(--sans); cursor: pointer;
+  transition: background .15s ease, transform .15s ease;
+}
+.session-show:hover { background: var(--s-accent-hover); }
+.session-show:active { transform: scale(.985); }
+
+/* Grading: Super hard + Repeat half-width row, then 7 day pills
+   (1/2/4/6/8/16/30) with big number over small day/days. */
+.review-grades { display: grid; gap: 9px; }
+.grade-row { display: grid; gap: 9px; }
+.grade-row-main { grid-template-columns: 1fr 1fr; }
+.grade-row-days { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 7px; }
+.grade-btn {
+  display: flex; flex-direction: column; align-items: center;
+  justify-content: center; gap: 2px; min-width: 0;
+  min-height: 60px; padding: 8px 4px; border-radius: 16px;
+  background: var(--s-btn); color: var(--s-text); cursor: pointer;
+  border: 1px solid var(--s-btn-border); font-family: var(--sans);
+  transition: background .15s ease, border-color .15s ease, transform .12s ease;
+}
+.grade-btn:hover { background: var(--s-btn-hover); border-color: var(--s-accent); }
+.grade-btn:active { transform: scale(.96); }
+.grade-label { font-size: 1rem; font-weight: 700; line-height: 1.2; white-space: nowrap; }
+.grade-num { font-size: 1.18rem; font-weight: 700; line-height: 1.15; }
+.grade-btn small { font-size: .7rem; color: var(--s-muted); line-height: 1.2; white-space: nowrap; }
+.grade-super .grade-label { color: var(--s-die); }
+body.session-page :is(button, a):focus-visible {
+  outline: 2px solid var(--s-accent); outline-offset: 3px;
+}
+.session-status { margin: 0; text-align: center; font-size: .85rem; color: var(--s-muted); }
+.session-status:empty { display: none; }
+
+/* Summary in the same design language */
+.session-summary-card h2 {
+  margin: 0; font: 500 clamp(1.9rem, 6vw, 2.6rem)/1.15 var(--serif);
+}
+.session-summary-card p { margin: 0; max-width: 42ch; line-height: 1.55; }
+.session-summary-card .muted { color: var(--s-muted); }
+.session-summary-icon {
+  width: 56px; height: 56px; border-radius: 50%; display: grid;
+  place-items: center; color: var(--s-on-accent); background: var(--s-accent);
+}
+.session-back {
+  display: grid; place-items: center; min-height: 52px;
+  border-radius: 999px; border: 1px solid var(--s-btn-border);
+  color: var(--s-text); text-decoration: none; font-weight: 650;
+  background: transparent; transition: background .15s ease;
+}
+.session-back:hover { background: var(--s-btn-hover); }
+
+@media (max-width: 480px) {
+  .session-card { border-radius: 24px; }
+  .grade-label { font-size: .95rem; }
+  .grade-num { font-size: 1.05rem; }
+  .grade-btn { min-height: 58px; border-radius: 14px; }
+  .grade-row-days { gap: 6px; }
+}
+@media (max-height: 600px) {
+  .session-word { font-size: clamp(1.9rem, 8dvh, 3rem); }
+  .session-card { padding-block: 14px; gap: 8px; }
+  .grade-btn { min-height: 52px; }
+  .session-show { min-height: 52px; }
+  .session-circle-btn { width: 40px; height: 40px; }
+  .session-topbar { grid-template-columns: 40px minmax(0, 1fr) 40px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .session-card, .session-answer { animation: none; }
+  .session-progress span, .grade-btn, .session-show,
+  .session-circle-btn, .session-listen { transition: none; }
 }

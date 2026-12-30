@@ -6,20 +6,41 @@
 (() => {
   'use strict';
 
-  /* Exactly the buttons Faraz asked for: Super hard, Repeat, then
-   * 1, 2, 4, 6, 8 days (3, 5, 7 removed). Day buttons show only
-   * "N day(s)" — no key labels. */
-  const GRADE_DAYS = [1, 2, 4, 6, 8];
+  /* Buttons: Super hard, Repeat, then 1, 2, 4, 6, 8, 16, 30 days.
+   * Day buttons show a big number over a small "day/days" — no key
+   * labels. Keyboard (unlabelled): S = Super hard, R = Repeat, the
+   * day numbers themselves (1/2/4/6/8), position keys for the rest
+   * (3 = third day button = 4, 5 = 8, 7 = 30) and 9 = 16, 0 = 30. */
+  const GRADE_DAYS = [1, 2, 4, 6, 8, 16, 30];
+  const KEY_DAYS = { '1': 1, '2': 2, '3': 4, '4': 4, '5': 8, '6': 6, '7': 30, '8': 8, '9': 16, '0': 30 };
 
   const esc = value => String(value ?? '').replace(/[&<>"']/g,
     c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   function gradeButtonsHtml(repeatAfter) {
     return `<div class="review-grades" role="group" aria-label="Choose when this word returns">
-              <button class="btn grade-super" type="button" data-choice="super">Super hard<small>after 2 cards</small></button>
-              <button class="btn grade-repeat" type="button" data-choice="repeat">Repeat<small>after ${repeatAfter} cards</small></button>
-              ${GRADE_DAYS.map(n => `<button class="btn grade-day grade-day-${n}" type="button" data-choice="days" data-days="${n}">${n} ${n === 1 ? 'day' : 'days'}</button>`).join('')}
+              <div class="grade-row grade-row-main">
+                <button class="grade-btn grade-super" type="button" data-choice="super"><span class="grade-label">Super hard</span><small>after 2 cards</small></button>
+                <button class="grade-btn grade-repeat" type="button" data-choice="repeat"><span class="grade-label">Repeat</span><small>after ${repeatAfter} cards</small></button>
+              </div>
+              <div class="grade-row grade-row-days">
+                ${GRADE_DAYS.map(n => `<button class="grade-btn grade-day grade-day-${n}" type="button" data-choice="days" data-days="${n}" aria-label="${n} ${n === 1 ? 'day' : 'days'}"><span class="grade-num">${n}</span><small>${n === 1 ? 'day' : 'days'}</small></button>`).join('')}
+              </div>
             </div>`;
+  }
+
+  /* Colour the article so gender sticks: der blue, die coral,
+   * das mint. Only a leading article is coloured; verbs and
+   * adjectives (no article) render plain. */
+  function articleHtml(text) {
+    const match = String(text ?? '').match(/^(der|die|das)\s+(.+)$/i);
+    if (!match) return esc(text);
+    const article = match[1].toLowerCase();
+    return `<span class="article article-${article}">${esc(match[1])}</span> ${esc(match[2])}`;
+  }
+
+  function wordHtml(text, isGerman) {
+    return isGerman ? articleHtml(text) : esc(text);
   }
 
   function selectedEntries(entries, topics) {
@@ -29,7 +50,7 @@
 
   /* Exported for Node tests (tools/test-session.mjs). */
   if (typeof window !== 'undefined') {
-    window.DD_SESSION = { GRADE_DAYS, gradeButtonsHtml, selectedEntries };
+    window.DD_SESSION = { GRADE_DAYS, KEY_DAYS, gradeButtonsHtml, articleHtml, selectedEntries };
   }
 
   const root = typeof document !== 'undefined'
@@ -127,33 +148,32 @@
     const answer = direction === 'en-de' ? entry.german : entry.english;
     const repeatAfter = srs.repeatSpacing(session.repeatCounts.get(srs.keyFor(entry)) || 0);
     const total = session.queue.length;
+    const pct = Math.round(((session.index + 1) / total) * 100);
     root.innerHTML = `
       <div class="review-session">
         <div class="session-topbar">
-          <strong class="session-count">${session.index + 1} of ${total}</strong>
-          <span class="pill session-chip">${esc(srs.primaryTopic(entry))} · ${esc(entry.category)}</span>
-          <span class="session-top-actions">
-            <button class="btn session-icon-btn" type="button" data-review="fullscreen" aria-label="Toggle fullscreen" title="Fullscreen">⛶</button>
-            <button class="btn link" type="button" data-review="quit">End session</button>
-          </span>
-        </div>
-        <progress max="${total}" value="${session.index}" aria-label="Review progress"></progress>
-        <div class="session-card">
-          <p class="muted small session-direction">${direction === 'en-de' ? 'Say it in German' : 'What does it mean in English?'}</p>
-          <p class="prompt session-prompt" ${direction === 'de-en' ? 'lang="de"' : ''}>${esc(prompt)}</p>
-          ${session.revealed ? `
-          <div class="feedback">
-            <p class="prompt session-answer" ${direction === 'en-de' ? 'lang="de"' : ''}>${esc(answer)}</p>
-            <div class="actions">
-              <button class="btn" type="button" data-review="audio">🔊 Listen to German</button>
-            </div>
-            <p class="muted small">When should this word come back?</p>
-            ${gradeButtonsHtml(repeatAfter)}
-          </div>` : `
-          <div class="actions">
-            <button class="btn primary" type="button" data-review="reveal">Show answer</button>
+          <button class="session-circle-btn" type="button" data-review="quit" aria-label="End session" title="End session"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+          <div class="session-heading">
+            <strong>${esc(srs.primaryTopic(entry))}</strong>
+            <span>${esc(entry.category)}, ${session.index + 1} of ${total}</span>
           </div>
-          <p class="muted small">Say the answer out loud first, then reveal.</p>`}
+          <button class="session-circle-btn" type="button" data-review="fullscreen" aria-label="Toggle fullscreen" title="Fullscreen"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        </div>
+        <div class="session-progress" role="progressbar" aria-label="Review progress" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${session.index + 1}"><span style="width:${pct}%"></span></div>
+        <div class="session-card${session.revealed ? ' is-revealed' : ''}">
+          ${session.revealed ? `
+          <p class="session-prompt-small" ${direction === 'de-en' ? 'lang="de"' : ''}>${wordHtml(prompt, direction === 'de-en')}</p>
+          <p class="session-word session-answer" ${direction === 'en-de' ? 'lang="de"' : ''}>${wordHtml(answer, direction === 'en-de')}</p>
+          <button class="session-listen" type="button" data-review="audio"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16 9c1.2 1.6 1.2 4.4 0 6M18.5 6.5c2.4 3.2 2.4 7.8 0 11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg> Listen</button>` : `
+          <p class="session-kicker">${direction === 'en-de' ? 'Say it in German' : 'What does it mean in English?'}</p>
+          <p class="session-word session-prompt" ${direction === 'de-en' ? 'lang="de"' : ''}>${wordHtml(prompt, direction === 'de-en')}</p>`}
+        </div>
+        <div class="session-below">
+          ${session.revealed ? `
+          <p class="session-question">When should this word come back?</p>
+          ${gradeButtonsHtml(repeatAfter)}` : `
+          <p class="session-hint">Say the answer out loud first, then reveal.</p>
+          <button class="session-show" type="button" data-review="reveal">Show answer</button>`}
         </div>
         <p class="status session-status" role="status" aria-live="polite" id="session-status"></p>
       </div>`;
@@ -207,15 +227,16 @@
   function summaryHtml(heading, body) {
     return `
       <div class="review-session">
-        <div class="topic-result stack review-summary">
+        <div class="session-card session-summary-card">
+          <span class="session-summary-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
           <h2>${heading}</h2>
           ${body}
-          <div class="actions">
-            <button class="btn primary" type="button" data-review="again">Review more</button>
-            <a class="btn" href="./review.html">Back to setup</a>
-          </div>
-          <p class="status session-status" role="status" aria-live="polite" id="session-status"></p>
         </div>
+        <div class="session-below session-summary-actions">
+          <button class="session-show" type="button" data-review="again">Review more</button>
+          <a class="session-back" href="./review.html">Back to setup</a>
+        </div>
+        <p class="status session-status" role="status" aria-live="polite" id="session-status"></p>
       </div>`;
   }
 
@@ -250,8 +271,8 @@
       if (event.target.closest('button')) return;
       event.preventDefault();
       reveal();
-    } else if (session.revealed && GRADE_DAYS.includes(Number(event.key))) {
-      choose('days', Number(event.key));
+    } else if (session.revealed && KEY_DAYS[event.key]) {
+      choose('days', KEY_DAYS[event.key]);
     } else if (session.revealed && (event.key === 'r' || event.key === 'R')) {
       choose('repeat');
     } else if (session.revealed && (event.key === 's' || event.key === 'S')) {

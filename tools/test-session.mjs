@@ -28,17 +28,36 @@ vm.runInNewContext(sessionSrc, sandbox);
 const session = sandbox.window.DD_SESSION;
 assert.ok(session, 'session.js exports DD_SESSION helpers');
 
-check('grading buttons are exactly Super hard, Repeat, 1/2/4/6/8 days', () => {
-  assert.deepEqual([...session.GRADE_DAYS], [1, 2, 4, 6, 8]);
+check('grading buttons are exactly Super hard, Repeat, 1/2/4/6/8/16/30 days', () => {
+  assert.deepEqual([...session.GRADE_DAYS], [1, 2, 4, 6, 8, 16, 30]);
   const html = session.gradeButtonsHtml(4);
   const buttons = html.match(/<button[^>]*data-choice=/g) || [];
-  assert.equal(buttons.length, 7);
-  for (const label of ['Super hard', 'Repeat', '1 day', '2 days', '4 days', '6 days', '8 days']) {
+  assert.equal(buttons.length, 9);
+  for (const label of ['Super hard', 'Repeat', 'aria-label="1 day"', 'aria-label="2 days"',
+    'aria-label="4 days"', 'aria-label="6 days"', 'aria-label="8 days"',
+    'aria-label="16 days"', 'aria-label="30 days"']) {
     assert.ok(html.includes(label), 'missing button: ' + label);
   }
-  for (const gone of ['3 days', '5 days', '7 days']) {
+  for (const gone of ['aria-label="3 days"', 'aria-label="5 days"', 'aria-label="7 days"']) {
     assert.ok(!html.includes(gone), 'removed button still present: ' + gone);
   }
+  /* Reference layout: big number over small day/days. */
+  assert.ok(html.includes('<span class="grade-num">16</span><small>days</small>'));
+  assert.ok(html.includes('<span class="grade-num">1</span><small>day</small>'));
+  /* Keyboard map covers every day button. */
+  for (const n of session.GRADE_DAYS) {
+    assert.ok(Object.values(session.KEY_DAYS).includes(n), 'no key for ' + n + ' days');
+  }
+});
+
+check('article colouring: der/die/das spans, plain otherwise', () => {
+  assert.equal(session.articleHtml('die Schülerin'),
+    '<span class="article article-die">die</span> Schülerin');
+  assert.ok(session.articleHtml('der Hund').includes('article-der'));
+  assert.ok(session.articleHtml('das Brot').includes('article-das'));
+  assert.equal(session.articleHtml('laufen'), 'laufen');
+  assert.equal(session.articleHtml('schnell'), 'schnell');
+  assert.ok(!session.articleHtml('die <b>Katze</b>').includes('<b>'), 'escaped');
 });
 
 check('no key labels on grading buttons', () => {
@@ -66,6 +85,10 @@ check('grading "4 days" schedules due exactly 4 days out', () => {
   const graded = srs.scheduleDays(srs.newCard(), 4, now);
   assert.equal(graded.interval, 4);
   assert.equal(graded.due, srs.dayStart(now) + 4 * srs.DAY);
+  for (const n of [16, 30]) {
+    const g = srs.scheduleDays(srs.newCard(), n, now);
+    assert.equal(g.due, srs.dayStart(now) + n * srs.DAY);
+  }
 });
 
 check('session.html is a clean standalone page (no header/nav/footer/setup)', () => {
@@ -83,7 +106,8 @@ check('review.html is setup-only and Start navigates to session.html', () => {
   assert.ok(html.includes('styles.css?v=') && html.includes('theme.js?v='));
   assert.ok(js.includes("location.href = './session.html'"));
   assert.ok(!js.includes('session-active'), 'old same-page focus mode removed');
-  assert.ok(!/1–8|key \$\{/.test(html + js), 'no 1-8 range or key labels left');
+  assert.ok(!/key \$\{/.test(html + js), 'no key labels left');
+  assert.ok(html.includes('16 or 30 days'), 'setup copy lists 16/30 days');
 });
 
 check('all pages cache-bust styles.css and theme.js', () => {

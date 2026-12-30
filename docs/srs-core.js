@@ -61,7 +61,7 @@
      record shape is unchanged apart from the added updatedAt stamp. */
   function scheduleDays(card, days, now) {
     var today = dayStart(now);
-    var n = Math.max(1, Math.min(8, Math.round(days) || 1));
+    var n = Math.max(1, Math.min(30, Math.round(days) || 1));
     return {
       ease: card.ease || 2.5, interval: n, reps: (card.reps || 0) + 1,
       lapses: card.lapses || 0, due: today + n * DAY, last: today,
