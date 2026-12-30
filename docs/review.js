@@ -21,6 +21,46 @@
 
   const topicNames = window.DD_VOCAB_TOPIC_NAMES;
   let session = null;
+  let focusView = 'setup'; /* 'setup' | 'card' | 'summary' */
+
+  /* Focus (Anki-like) session view: only the card on screen. The URL
+   * hash becomes #session so it feels like its own page and the
+   * browser Back button returns to the setup view. */
+  function enterFocus(pushHistory) {
+    document.body.classList.add('session-active');
+    if (pushHistory && location.hash !== '#session') {
+      history.pushState({ reviewSession: true }, '', '#session');
+    }
+    window.scrollTo(0, 0);
+  }
+  function exitFocus() {
+    focusView = 'setup';
+    document.body.classList.remove('session-active');
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    if (location.hash === '#session') {
+      history.replaceState(null, '', location.pathname + location.search);
+    }
+    window.scrollTo(0, 0);
+  }
+  window.addEventListener('popstate', () => {
+    if (focusView !== 'setup' && location.hash !== '#session') {
+      /* Browser Back from a session: progress is already saved after
+       * every grade, so just return to the setup view. */
+      session = null;
+      exitFocus();
+      setup();
+    }
+  });
+  function toggleFullscreen() {
+    if (document.fullscreenElement) {
+      document.exitFullscreen().catch(() => {});
+    } else if (document.documentElement.requestFullscreen) {
+      document.documentElement.requestFullscreen().catch(() => {
+        const el = root.querySelector('#review-status');
+        if (el) el.textContent = 'Fullscreen is not available in this browser.';
+      });
+    }
+  }
 
   function saveState() {
     try { localStorage.setItem(STATE_KEY, JSON.stringify(state)); } catch { /* storage full/blocked */ }
@@ -38,6 +78,8 @@
 
   function setup() {
     session = null;
+    if (focusView !== 'setup') exitFocus();
+    focusView = 'setup';
     const pool = selectedEntries();
     const totals = srs.stats(pool, state);
     const checkboxes = topicNames.map(name => {
@@ -104,6 +146,7 @@
       const queue = srs.buildQueue(selectedEntries(), state, { size: selection.size });
       if (!queue.length) return;
       session = newSession(queue);
+      enterFocus(true);
       card();
     });
   }
@@ -128,6 +171,7 @@
   }
 
   function card() {
+    focusView = 'card';
     const entry = session.queue[session.index];
     if (!entry) return summary();
     const direction = directionFor(entry);
@@ -136,18 +180,22 @@
     const repeatAfter = srs.repeatSpacing(session.repeatCounts.get(srs.keyFor(entry)) || 0);
     const total = session.queue.length;
     root.innerHTML = `
-      <div class="stack review-session">
-        <div class="spread">
-          <strong>${session.index + 1} of ${total}</strong>
-          <span class="pill">${esc(srs.primaryTopic(entry))} · ${esc(entry.category)}</span>
-          <button class="btn link" type="button" data-review="quit">End session</button>
+      <div class="review-session">
+        <div class="session-topbar">
+          <strong class="session-count">${session.index + 1} of ${total}</strong>
+          <span class="pill session-chip">${esc(srs.primaryTopic(entry))} · ${esc(entry.category)}</span>
+          <span class="session-top-actions">
+            <button class="btn session-icon-btn" type="button" data-review="fullscreen" aria-label="Toggle fullscreen" title="Fullscreen">⛶</button>
+            <button class="btn link" type="button" data-review="quit">End session</button>
+          </span>
         </div>
         <progress max="${total}" value="${session.index}" aria-label="Review progress"></progress>
-        <p class="muted small">${direction === 'en-de' ? 'Say it in German' : 'What does it mean in English?'}</p>
-        <p class="prompt" ${direction === 'de-en' ? 'lang="de"' : ''}>${esc(prompt)}</p>
+        <div class="session-card">
+        <p class="muted small session-direction">${direction === 'en-de' ? 'Say it in German' : 'What does it mean in English?'}</p>
+        <p class="prompt session-prompt" ${direction === 'de-en' ? 'lang="de"' : ''}>${esc(prompt)}</p>
         ${session.revealed ? `
           <div class="feedback">
-            <p class="prompt" ${direction === 'en-de' ? 'lang="de"' : ''}>${esc(answer)}</p>
+            <p class="prompt session-answer" ${direction === 'en-de' ? 'lang="de"' : ''}>${esc(answer)}</p>
             <div class="actions">
               <button class="btn" type="button" data-review="audio">🔊 Listen to German</button>
             </div>
@@ -162,9 +210,11 @@
             <button class="btn primary" type="button" data-review="reveal">Show answer</button>
           </div>
           <p class="muted small">Say the answer out loud first, then reveal. Press Space to reveal.</p>`}
-        <p class="status" role="status" aria-live="polite" id="review-status"></p>
+        </div>
+        <p class="status session-status" role="status" aria-live="polite" id="review-status"></p>
       </div>`;
     root.querySelector('[data-review=quit]').addEventListener('click', summary);
+    root.querySelector('[data-review=fullscreen]')?.addEventListener('click', toggleFullscreen);
     root.querySelector('[data-review=reveal]')?.addEventListener('click', reveal);
     root.querySelector('[data-review=audio]')?.addEventListener('click', () => {
       window.DD_SPEECH.play(entry.german, { rate: 0.9, voice: '' },
@@ -210,13 +260,14 @@
   }
 
   function summary() {
+    focusView = 'summary';
     if (cloudConfig) cloudSync('after session');
     const totals = srs.stats(selectedEntries(), state);
     const counts = session ? session.counts : { superHard: 0, repeat: 0, days: {} };
     const daySummary = Object.keys(counts.days).sort((a, b) => a - b)
       .map(n => `${counts.days[n]} → ${n} ${n === '1' ? 'day' : 'days'}`).join(' · ');
     root.innerHTML = `
-      <div class="topic-result stack">
+      <div class="topic-result stack review-summary">
         <h2>Session complete</h2>
         <p><strong>${session ? session.reviewed : 0} cards reviewed</strong> · ${counts.superHard} Super hard · ${counts.repeat} Repeat${daySummary ? ' · ' + daySummary : ''}.</p>
         <p class="muted">${totals.due} words still due today in your selected topics · ${totals.learned} learned so far · ${totals.fresh} new words remaining. Come back tomorrow — the gaps are what make it stick.</p>
@@ -489,6 +540,9 @@
   });
 
   reflectCloudConfig();
+  if (location.hash === '#session') {
+    history.replaceState(null, '', location.pathname + location.search);
+  }
   setup();
   if (cloudConfig) cloudSync('page open');
 })();
