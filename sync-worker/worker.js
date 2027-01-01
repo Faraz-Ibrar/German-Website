@@ -71,6 +71,21 @@ export function progressPayloadProblem(payload) {
     const card = payload.state[key];
     if (!card || typeof card !== 'object' || Array.isArray(card)) return 'payload has a damaged word record';
   }
+  if (payload.difficult != null) {
+    if (typeof payload.difficult !== 'object' || Array.isArray(payload.difficult)) {
+      return 'payload has a damaged difficult-words list';
+    }
+    const difficultKeys = Object.keys(payload.difficult);
+    if (difficultKeys.length > 20000) return 'payload has too many difficult words';
+    for (const key of difficultKeys) {
+      const record = payload.difficult[key];
+      if (!record || typeof record !== 'object' || Array.isArray(record) ||
+          (record.addedAt != null && typeof record.addedAt !== 'number') ||
+          (record.removedAt != null && typeof record.removedAt !== 'number')) {
+        return 'payload contains a damaged difficult-word record';
+      }
+    }
+  }
   if (payload.selection != null &&
       (typeof payload.selection !== 'object' || Array.isArray(payload.selection))) {
     return 'payload has damaged settings';

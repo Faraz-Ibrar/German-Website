@@ -12,17 +12,18 @@
   <link rel="icon" type="image/png" sizes="16x16" href="./favicon-16.png">
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
   <link rel="manifest" href="./site.webmanifest">
-  <script src="./theme.js?v=20261230f"></script>
-  <link rel="stylesheet" href="./styles.css?v=20261230f">
+  <script src="./theme.js?v=20270101a"></script>
+  <link rel="stylesheet" href="./styles.css?v=20270101a">
   <script defer src="./speech.js"></script>
   <script defer src="./content.js"></script>
   <script defer src="./companion-vocabulary.js"></script>
   <script defer src="./additional-vocabulary.js"></script>
   <script defer src="./vocabulary-topics.js"></script>
   <script defer src="./vocab-entries.js"></script>
-  <script defer src="./srs-core.js?v=20261230f"></script>
-  <script defer src="./sync-core.js"></script>
-  <script defer src="./review.js?v=20261230f"></script>
+  <script defer src="./srs-core.js?v=20270101a"></script>
+  <script defer src="./sync-core.js?v=20270101a"></script>
+  <script defer src="./difficult-core.js?v=20270101a"></script>
+  <script defer src="./review.js?v=20270101a"></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to review</a>
@@ -34,6 +35,7 @@
         <a href="./index.html#plan">Study plan</a>
         <a href="./vocabulary.html">Vocabulary</a>
         <a href="./review.html" aria-current="page">Review</a>
+        <a href="./difficult.html">★ Difficult <span class="nav-badge" data-difficult-badge hidden></span></a>
         <a href="./index.html#progress">Progress</a>
       </nav>
     </div>
@@ -48,7 +50,7 @@
       <div id="review-root"></div>
       <details>
         <summary>How the scheduling works</summary>
-        <p>You choose when each word comes back. <strong>1, 2, 4, 6, 8, 16 or 30 days</strong> means exactly that: press “4 days” and the word returns in 4 days. <strong>Repeat</strong> brings it back in this same session after 4 other cards — press Repeat again and it waits 8 cards, then 16 — and it is also due tomorrow. <strong>Super hard</strong> brings it back after only 2 other cards, every time, and tomorrow too. Due words are shown before new words. The session itself opens on its own clean page — just the card, like Anki. Your schedule is saved in this browser; use the sync buttons below to move it between your phone and laptop.</p>
+        <p>You choose when each word comes back. <strong>1, 2, 4, 6, 8, 16 or 30 days</strong> means exactly that: press “4 days” and the word returns in 4 days. <strong>Repeat 4 / 8 / 12</strong> brings it back after exactly that many other cards; <strong>Repeat ↗</strong> starts after 4 cards and grows — 8, then 16 — each time you press it. All repeats are also due tomorrow. Star any word to add it to your <a href="./difficult.html">difficult list</a> and practise only those. Underneath, FSRS-4.5 (Anki's algorithm) tracks each word's stability, difficulty and recall chance. <strong>Super hard</strong> brings it back after only 2 other cards, every time, and tomorrow too. Due words are shown before new words. The session itself opens on its own clean page — just the card, like Anki. Your schedule is saved in this browser; use the sync buttons below to move it between your phone and laptop.</p>
       </details>
       <div class="sync-panel stack">
         <h2>Sync phone ↔ laptop</h2>

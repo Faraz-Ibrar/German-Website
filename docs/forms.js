@@ -49,6 +49,13 @@
     return `<button class="forms-sound" type="button" data-sound="${esc(entry.german)}" aria-label="Play German pronunciation of ${esc(entry.german)}">${SPEAKER_SVG}</button>`;
   }
 
+  /* Speaker for the Perfekt form itself, e.g. "ist ausgezogen".
+     No button when there is no Perfekt ("—", möchten). */
+  function perfektSoundButton(perfekt) {
+    if (!perfekt || perfekt === '—') return '';
+    return `<button class="forms-sound forms-perfekt-sound" type="button" data-sound="${esc(perfekt)}" aria-label="Play Perfekt pronunciation: ${esc(perfekt)}">${SPEAKER_SVG}</button>`;
+  }
+
   /* Separable present form "ziehe aus" -> stem + coral prefix, so the
      split reads as one unit without ellipsis dots. */
   function presentHtml(form, prefix) {
@@ -60,7 +67,7 @@
   }
 
   function wordCell(entry, irregular, note) {
-    return `<span class="forms-word-cell">${soundButton(entry)}<span class="forms-word-copy">` +
+    return `<span class="forms-word-cell">${soundButton(entry)}${window.DD_DIFFICULT.starHtml(entry)}<span class="forms-word-copy">` +
       `<span class="forms-word-line"><strong lang="de" translate="no">${esc(entry.german)}</strong></span>` +
       `<small class="forms-english" translate="yes">${esc(entry.english)}</small>` +
       (note ? `<span class="revision-note">${esc(note)}</span>` : '') +
@@ -89,7 +96,7 @@
     const cells = VERB_COLUMNS
       .map(([, i]) => `<td lang="de" translate="no">${presentHtml(c.present[i], c.separable)}</td>`).join('');
     return `<tr><th scope="row">${wordCell(entry, c.irregular, c.note)}</th>${cells}` +
-      `<td class="forms-perfekt" lang="de" translate="no">${perfektHtml(c.perfekt)}</td></tr>`;
+      `<td class="forms-perfekt" lang="de" translate="no"><span class="forms-perfekt-cell">${perfektHtml(c.perfekt)}${perfektSoundButton(c.perfekt)}</span></td></tr>`;
   }
 
   function adjectiveRow(entry) {
@@ -145,7 +152,7 @@
       ['er/sie/es', 2], ['sie/Sie', 5]
     ].map(([label, i]) => gridCell(label, presentHtml(c.present[i], c.separable))).join('');
     return `<article class="form-card${expanded ? ' is-open' : ''}">` +
-      `<div class="form-card-head">${soundButton(entry)}` +
+      `<div class="form-card-head">${soundButton(entry)}${window.DD_DIFFICULT.starHtml(entry)}` +
       `<button class="form-card-toggle" type="button" aria-expanded="${expanded}" aria-controls="${panelId}">` +
       `<span class="form-card-word"><strong lang="de" translate="no">${esc(entry.german)}</strong>` +
       `<small translate="yes">${esc(entry.english)}</small></span>` +
@@ -153,7 +160,7 @@
       `<span class="form-card-chevron">${CHEVRON_SVG}</span></button></div>` +
       `<div class="form-card-panel" id="${panelId}"><div class="form-card-panel-inner">` +
       `<div class="forms-conj-grid">${grid}</div>` +
-      `<p class="form-card-perfekt"><span>Perfekt</span><span class="form-card-perfekt-value" lang="de" translate="no">${perfektHtml(c.perfekt)}</span></p>` +
+      `<p class="form-card-perfekt"><span>Perfekt</span><span class="form-card-perfekt-value" lang="de" translate="no">${perfektHtml(c.perfekt)}${perfektSoundButton(c.perfekt)}</span></p>` +
       (c.note ? `<p class="revision-note">${esc(c.note)}</p>` : '') +
       `</div></div></article>`;
   }
@@ -164,7 +171,7 @@
     const grid = gridCell('Komparativ', esc(f.comparative)) +
       gridCell('Superlativ', `<strong>${esc(f.superlative)}</strong>`);
     return `<article class="form-card${expanded ? ' is-open' : ''}">` +
-      `<div class="form-card-head">${soundButton(entry)}` +
+      `<div class="form-card-head">${soundButton(entry)}${window.DD_DIFFICULT.starHtml(entry)}` +
       `<button class="form-card-toggle" type="button" aria-expanded="${expanded}" aria-controls="${panelId}">` +
       `<span class="form-card-word"><strong lang="de" translate="no">${esc(entry.german)}</strong>` +
       `<small translate="yes">${esc(entry.english)}</small></span>` +

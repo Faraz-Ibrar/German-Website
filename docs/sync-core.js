@@ -63,7 +63,9 @@
   }
 
   /* The progress payload is exactly the manual-export object:
-   * {app:'deutsch-daily-srs', version:1, exportedAt, state:{...}, selection:{...}}.
+   * {app:'deutsch-daily-srs', version:1, exportedAt, state:{...}, selection:{...},
+   * difficult:{key:{addedAt,removedAt}}} — difficult is optional so
+   * payloads from older versions still validate.
    * Returns null when valid, otherwise a plain-words problem. */
   function progressPayloadProblem(payload) {
     if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
@@ -79,6 +81,21 @@
       var card = payload.state[keys[i]];
       if (!card || typeof card !== 'object' || Array.isArray(card)) {
         return 'Progress data contains a damaged word record.';
+      }
+    }
+    if (payload.difficult != null) {
+      if (typeof payload.difficult !== 'object' || Array.isArray(payload.difficult)) {
+        return 'Progress data has a damaged difficult-words list.';
+      }
+      var difficultKeys = Object.keys(payload.difficult);
+      if (difficultKeys.length > 20000) return 'Progress data has too many difficult words.';
+      for (var d = 0; d < difficultKeys.length; d++) {
+        var record = payload.difficult[difficultKeys[d]];
+        if (!record || typeof record !== 'object' || Array.isArray(record) ||
+            (record.addedAt != null && typeof record.addedAt !== 'number') ||
+            (record.removedAt != null && typeof record.removedAt !== 'number')) {
+          return 'Progress data contains a damaged difficult-word record.';
+        }
       }
     }
     if (payload.selection != null &&

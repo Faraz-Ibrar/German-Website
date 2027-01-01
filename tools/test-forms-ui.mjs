@@ -77,7 +77,8 @@ sandbox.window = {
   DD_VOCAB_ENTRIES: entries,
   DD_FORMS: germanForms,
   DD_VOCAB_TOPIC_NAMES: ['Home & household'],
-  DD_SPEECH: { play() {} }
+  DD_SPEECH: { play() {} },
+  DD_DIFFICULT: { starHtml: e => `<button data-difficult-toggle="${e.german}|${e.english}" aria-pressed="false">star</button>` }
 };
 vm.createContext(sandbox);
 vm.runInContext(readFileSync(new URL('../docs/forms.js', import.meta.url), 'utf8'), sandbox);
@@ -104,13 +105,19 @@ check('desktop table columns match reference order plus Perfekt', () => {
   assert.doesNotMatch(html(), /forms-badge/);
 });
 
+check('star toggle + Perfekt speaker in desktop and mobile markup', () => {
+  const html = els['#forms-table'].innerHTML;
+  assert.ok(html.includes('data-difficult-toggle="ausziehen|move out"'), 'star present');
+  assert.ok(html.includes('data-sound="ist ausgezogen"'), 'Perfekt speaker speaks Perfekt form');
+  assert.ok(html.includes('Play Perfekt pronunciation: ist ausgezogen'));
+});
 check('mobile cards: sections, ich preview, grid labels, Perfekt', () => {
   assert.match(html(), /forms-mobile-section"><h2>Irregular verbs \(2\)<\/h2><span>ich<\/span>/);
   assert.match(html(), /forms-mobile-section"><h2>Regular verbs \(1\)<\/h2>/);
   for (const label of ['ich', 'wir', 'du', 'ihr', 'er/sie/es', 'sie/Sie']) {
     assert.match(html(), new RegExp(`forms-grid-label">${label.replace('/', '\\/')}<`), label);
   }
-  assert.match(html(), /form-card-perfekt"><span>Perfekt<\/span><span class="form-card-perfekt-value" lang="de" translate="no"><strong class="forms-perfekt-aux">ist<\/strong> <strong class="forms-perfekt-part">ausgezogen<\/strong><\/span>/);
+  assert.match(html(), /form-card-perfekt"><span>Perfekt<\/span><span class="form-card-perfekt-value" lang="de" translate="no"><strong class="forms-perfekt-aux">ist<\/strong> <strong class="forms-perfekt-part">ausgezogen<\/strong><button[^>]*data-sound="ist ausgezogen"/);
   assert.match(html(), /form-card-preview" lang="de" translate="no">ziehe <strong class="sep-prefix">aus<\/strong>/);
 });
 
@@ -153,15 +160,15 @@ check('adjectives: desktop columns and mobile Komparativ cards', () => {
   assert.equal(els['#forms-count'].textContent, '2 adjectives');
 });
 
-check('cache-busting v=20261230f on forms assets and all pages', () => {
+check('cache-busting v=20270101a on forms assets and all pages', () => {
   for (const page of ['forms', 'index', 'vocabulary', 'review', 'session']) {
     const src = readFileSync(new URL(`../docs/${page}.html`, import.meta.url), 'utf8');
-    assert.match(src, /styles\.css\?v=20261230f/, page + ' styles');
-    assert.match(src, /theme\.js\?v=20261230f/, page + ' theme');
-    assert.doesNotMatch(src, /20261230[abcde]/, page + ' no stale version');
+    assert.match(src, /styles\.css\?v=20270101a/, page + ' styles');
+    assert.match(src, /theme\.js\?v=20270101a/, page + ' theme');
+    assert.doesNotMatch(src, /20261230/, page + ' no stale version');
   }
   const formsHtml = readFileSync(new URL('../docs/forms.html', import.meta.url), 'utf8');
-  assert.match(formsHtml, /forms\.js\?v=20261230f/);
+  assert.match(formsHtml, /forms\.js\?v=20270101a/);
 });
 
 check('responsive split at 900px in CSS', () => {
@@ -213,4 +220,4 @@ check('compact fixed column proportions + notranslate German', () => {
   assert.match(sessionJs, /lang="de" translate="no"/);
 });
 
-console.log(`\n${passed}/10 forms UI checks passed`);
+console.log(`\n${passed}/11 forms UI checks passed`);

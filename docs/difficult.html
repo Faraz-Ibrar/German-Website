@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8faf5">
+  <meta name="description" content="Your central difficult-words list — star words anywhere, practise only those, with FSRS memory stats.">
+  <title>Difficult words | Deutsch Daily</title>
+  <link rel="icon" href="./favicon.ico" sizes="any">
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="./favicon-16.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
+  <link rel="manifest" href="./site.webmanifest">
+  <script src="./theme.js?v=20270101a"></script>
+  <link rel="stylesheet" href="./styles.css?v=20270101a">
+  <script defer src="./speech.js"></script>
+  <script defer src="./content.js"></script>
+  <script defer src="./companion-vocabulary.js"></script>
+  <script defer src="./additional-vocabulary.js"></script>
+  <script defer src="./vocabulary-topics.js"></script>
+  <script defer src="./vocab-entries.js"></script>
+  <script defer src="./german-forms.js?v=20270101a"></script>
+  <script defer src="./srs-core.js?v=20270101a"></script>
+  <script defer src="./sync-core.js?v=20270101a"></script>
+  <script defer src="./difficult-core.js?v=20270101a"></script>
+  <script defer src="./difficult.js?v=20270101a"></script>
+</head>
+<body class="difficult-page">
+  <a class="skip" href="#main">Skip to difficult words</a>
+  <header class="top">
+    <div class="wrap top-inner">
+      <a class="brand" href="./index.html"><span>Deutsch <em>Daily</em><small>GERMAN A1 PRACTICE</small></span></a>
+      <nav aria-label="Main navigation">
+        <a href="./index.html">Practice</a>
+        <a href="./index.html#plan">Study plan</a>
+        <a href="./vocabulary.html">Vocabulary</a>
+        <a href="./review.html">Review</a>
+        <a href="./difficult.html" aria-current="page">★ Difficult <span class="nav-badge" data-difficult-badge hidden></span></a>
+        <a href="./index.html#progress">Progress</a>
+      </nav>
+    </div>
+  </header>
+  <main id="main" class="wrap main">
+    <section class="panel pad stack" aria-labelledby="difficult-title">
+      <div class="difficult-head">
+        <div>
+          <p class="vocab-kicker">YOUR HARD WORDS</p>
+          <h1 id="difficult-title">★ Difficult words</h1>
+          <p class="muted">Every word you star — in Vocabulary, in the verb/adjective tables, or during a review — collects here. Practise only these, weakest memory first (FSRS, the algorithm Anki uses). Removing a word never deletes its review progress.</p>
+        </div>
+        <div class="actions difficult-head-actions">
+          <a class="btn primary" id="difficult-practice" href="./session.html?source=difficult">Practice difficult words</a>
+          <button class="btn" type="button" id="difficult-clear">Clear all</button>
+        </div>
+      </div>
+      <div class="vocab-filters difficult-filters">
+        <label>Search German or English<input type="search" id="difficult-search" placeholder="Try Bahnhof or station"></label>
+        <label>Sort by
+          <select id="difficult-sort">
+            <option value="weakest">Weakest memory first (FSRS)</option>
+            <option value="recent">Recently added</option>
+            <option value="az">German A–Z</option>
+          </select>
+        </label>
+      </div>
+      <p class="muted small" id="difficult-count" role="status"></p>
+      <div id="difficult-list"></div>
+      <p id="difficult-status" role="status" aria-live="polite"></p>
+      <details>
+        <summary>What do Stability, Difficulty and Recall mean?</summary>
+        <p>These come from <strong>FSRS-4.5</strong>, the memory model Anki uses. <strong>Stability</strong> is how many days until your chance of recalling the word drops to 90%. <strong>Difficulty</strong> runs 1 (easy) to 10 (hard) for you personally. <strong>Recall now</strong> is the predicted chance you would remember it today. Difficult practice shows the lowest recall first. Your day buttons still decide the exact due date — FSRS updates underneath every grade.</p>
+      </details>
+    </section>
+  </main>
+  <footer class="wrap footer"><span>Deutsch Daily · German A1</span><span>Difficult list syncs with your review progress</span></footer>
+</body>
+</html>

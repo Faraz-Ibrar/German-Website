@@ -78,9 +78,12 @@
           : 'Select at least one topic to start.'}</p>
         <div class="actions">
           <button class="btn primary" type="submit" ${pool.length ? '' : 'disabled'}>Start review</button>
+          <a class="btn" href="./session.html?source=difficult">★ Practice difficult words (<span data-difficult-count>0</span>)</a>
+          <a class="btn" href="./difficult.html">Difficult list</a>
           <a class="btn" href="./vocabulary.html">Back to vocabulary</a>
         </div>
       </form>`;
+    window.DD_DIFFICULT.refreshBadges();
     const form = root.querySelector('form');
     form.addEventListener('change', () => {
       selection.topics = [...form.querySelectorAll('input[name=topic]:checked')].map(input => input.value);
@@ -115,7 +118,8 @@
   function progressPayload() {
     return {
       app: 'deutsch-daily-srs', version: 1,
-      exportedAt: new Date().toISOString(), state, selection
+      exportedAt: new Date().toISOString(), state, selection,
+      difficult: window.DD_DIFFICULT.load()
     };
   }
   function exportPayload() {
@@ -161,13 +165,20 @@
     const result = srs.mergeStates(state, incoming);
     state = result.state;
     saveState();
+    let difficultNote = '';
+    if (parsed.difficult && typeof parsed.difficult === 'object') {
+      const merged = window.DD_DIFFICULT_CORE.mergeDifficult(
+        window.DD_DIFFICULT.load(), parsed.difficult);
+      window.DD_DIFFICULT.save(merged.map);
+      difficultNote = ` Difficult list merged: ${merged.added} added, ${merged.removed} removed.`;
+    }
     if (parsed.selection && Array.isArray(parsed.selection.topics)) {
       selection.topics = [...new Set([...selection.topics, ...parsed.selection.topics])];
       saveSelection();
     }
     setSyncStatus('Imported: ' + result.added + ' new words added, ' + result.updated +
       ' updated, ' + result.kept + ' kept as-is on this device' +
-      (result.skipped ? ', ' + result.skipped + ' invalid records skipped' : '') + '.');
+      (result.skipped ? ', ' + result.skipped + ' invalid records skipped' : '') + '.' + difficultNote);
     setup();
   }
   const fileInput = document.querySelector('#sync-import-file');
@@ -204,6 +215,7 @@
   let cloudSyncTimer = null;
   let cloudSyncRunning = false;
   let cloudDirty = false;
+  let mergingDifficult = false;
 
   function setCloudStatus(text) { if (cloudStatus) cloudStatus.textContent = text; }
   function saveCloudConfig() {
@@ -262,6 +274,12 @@
         const result = srs.mergeStates(state, pulled.data.payload.state);
         state = result.state;
         saveState();
+        if (pulled.data.payload.difficult) {
+          mergingDifficult = true;
+          window.DD_DIFFICULT.save(window.DD_DIFFICULT_CORE.mergeDifficult(
+            window.DD_DIFFICULT.load(), pulled.data.payload.difficult).map);
+          mergingDifficult = false;
+        }
         const remoteTopics = pulled.data.payload.selection &&
           Array.isArray(pulled.data.payload.selection.topics)
           ? pulled.data.payload.selection.topics : [];
@@ -339,6 +357,14 @@
       'reconnect with the same URL and code any time.');
   });
 
+  document.addEventListener('dd-difficult-changed', () => {
+    window.DD_DIFFICULT.refreshBadges();
+    if (!mergingDifficult && cloudConfig) {
+      cloudDirty = true;
+      clearTimeout(cloudSyncTimer);
+      cloudSyncTimer = setTimeout(() => cloudSync('difficult list'), 3000);
+    }
+  });
   reflectCloudConfig();
   setup();
   if (cloudConfig) cloudSync('page open');

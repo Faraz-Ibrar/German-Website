@@ -6,22 +6,26 @@
 (() => {
   'use strict';
 
-  /* Buttons: Super hard, Repeat, then 1, 2, 4, 6, 8, 16, 30 days.
-   * Day buttons show a big number over a small "day/days" — no key
-   * labels. Keyboard (unlabelled): S = Super hard, R = Repeat, the
-   * day numbers themselves (1/2/4/6/8), position keys for the rest
-   * (3 = third day button = 4, 5 = 8, 7 = 30) and 9 = 16, 0 = 30. */
+  /* Buttons, two compact rows: Super hard (after 2), fixed Repeat
+   * after 4 / 8 / 12 cards, gradual Repeat (4, then 8, then 16,
+   * doubling), then 1, 2, 4, 6, 8, 16, 30 days. No key labels.
+   * Keyboard (unlabelled): S = Super hard, Q/W/E = Repeat 4/8/12,
+   * R = gradual Repeat, day numbers 1/2/4/6/8, 9 = 16, 0 = 30
+   * (3/5/7 keep their old position meanings 4/8/30). */
   const GRADE_DAYS = [1, 2, 4, 6, 8, 16, 30];
+  const REPEAT_FIXED = [4, 8, 12];
   const KEY_DAYS = { '1': 1, '2': 2, '3': 4, '4': 4, '5': 8, '6': 6, '7': 30, '8': 8, '9': 16, '0': 30 };
+  const KEY_REPEAT_FIXED = { q: 4, w: 8, e: 12 };
 
   const esc = value => String(value ?? '').replace(/[&<>"']/g,
     c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   function gradeButtonsHtml(repeatAfter) {
     return `<div class="review-grades" role="group" aria-label="Choose when this word returns">
-              <div class="grade-row grade-row-main">
-                <button class="grade-btn grade-super" type="button" data-choice="super"><span class="grade-label">Super hard</span><small>after 2 cards</small></button>
-                <button class="grade-btn grade-repeat" type="button" data-choice="repeat"><span class="grade-label">Repeat</span><small>after ${repeatAfter} cards</small></button>
+              <div class="grade-row grade-row-repeat">
+                <button class="grade-btn grade-super" type="button" data-choice="super"><span class="grade-label">Super hard</span><small>after 2</small></button>
+                ${REPEAT_FIXED.map(n => `<button class="grade-btn grade-repeat-fixed" type="button" data-choice="repeat-fixed" data-spacing="${n}" aria-label="Repeat after ${n} cards"><span class="grade-label">Repeat ${n}</span><small>after ${n}</small></button>`).join('')}
+                <button class="grade-btn grade-repeat" type="button" data-choice="repeat" aria-label="Repeat, spacing grows each time"><span class="grade-label">Repeat ↗</span><small>after ${repeatAfter}</small></button>
               </div>
               <div class="grade-row grade-row-days">
                 ${GRADE_DAYS.map(n => `<button class="grade-btn grade-day grade-day-${n}" type="button" data-choice="days" data-days="${n}" aria-label="${n} ${n === 1 ? 'day' : 'days'}"><span class="grade-num">${n}</span><small>${n === 1 ? 'day' : 'days'}</small></button>`).join('')}
@@ -50,7 +54,7 @@
 
   /* Exported for Node tests (tools/test-session.mjs). */
   if (typeof window !== 'undefined') {
-    window.DD_SESSION = { GRADE_DAYS, KEY_DAYS, gradeButtonsHtml, articleHtml, selectedEntries };
+    window.DD_SESSION = { GRADE_DAYS, REPEAT_FIXED, KEY_DAYS, KEY_REPEAT_FIXED, gradeButtonsHtml, articleHtml, selectedEntries };
   }
 
   const root = typeof document !== 'undefined'
@@ -75,11 +79,15 @@
     if (parsed && Array.isArray(parsed.topics)) selection = parsed;
   } catch { /* no saved selection */ }
 
-  /* No topics chosen yet: the setup page is where that happens. */
-  if (!selection || !selection.topics.length) {
+  const difficultMode = new URLSearchParams(location.search).get('source') === 'difficult';
+  const difficultCore = window.DD_DIFFICULT_CORE;
+  /* No topics chosen yet: the setup page is where that happens.
+     Difficult practice needs no topic selection. */
+  if (!difficultMode && (!selection || !selection.topics.length)) {
     location.replace('./review.html');
     return;
   }
+  if (!selection) selection = { topics: [], direction: 'en-de', size: 20 };
   if (!selection.direction) selection.direction = 'en-de';
   if (!selection.size) selection.size = 20;
 
@@ -94,6 +102,7 @@
   let cloudSyncRunning = false;
   let cloudSyncPending = false;
   let cloudDirty = false;
+  let mergingDifficult = false;
 
   function saveState() {
     try { localStorage.setItem(STATE_KEY, JSON.stringify(state)); } catch { /* storage full/blocked */ }
@@ -102,6 +111,10 @@
     try { localStorage.setItem(SELECTION_KEY, JSON.stringify(selection)); } catch { /* ignore */ }
   }
   function pool() { return selectedEntries(entries, selection.topics); }
+  function difficultEntries() {
+    const active = new Set(difficultCore.activeKeys(window.DD_DIFFICULT.load()));
+    return entries.filter(entry => active.has(srs.keyFor(entry)));
+  }
 
   function directionFor(entry) {
     if (selection.direction === 'mixed') {
@@ -117,16 +130,31 @@
   function newSession(queue) {
     return {
       queue, index: 0, revealed: false, reviewed: 0,
-      counts: { superHard: 0, repeat: 0, days: {} },
+      counts: { superHard: 0, repeat: 0, repeatFixed: {}, days: {} },
       repeatCounts: new Map()
     };
   }
 
   function startSession() {
-    const queue = srs.buildQueue(pool(), state, { size: selection.size });
+    let queue;
+    if (difficultMode) {
+      const map = window.DD_DIFFICULT.load();
+      const addedAt = {};
+      Object.keys(map).forEach(key => { addedAt[key] = map[key].addedAt || 0; });
+      queue = srs.buildDifficultQueue(difficultEntries(), state, { addedAt });
+    } else {
+      queue = srs.buildQueue(pool(), state, { size: selection.size });
+    }
     if (!queue.length) return emptySummary();
     session = newSession(queue);
     card();
+  }
+
+  /* Perfekt form for verbs (from german-forms), e.g. "ist gegangen". */
+  function perfektFor(entry) {
+    if (entry.category !== 'Verbs' || !window.DD_FORMS) return null;
+    const perfekt = window.DD_FORMS.conjugateVerb(entry.german).perfekt;
+    return perfekt && perfekt !== '—' ? perfekt : null;
   }
 
   function toggleFullscreen() {
@@ -147,6 +175,7 @@
     const prompt = direction === 'en-de' ? entry.english : entry.german;
     const answer = direction === 'en-de' ? entry.german : entry.english;
     const repeatAfter = srs.repeatSpacing(session.repeatCounts.get(srs.keyFor(entry)) || 0);
+    const perfekt = session.revealed ? perfektFor(entry) : null;
     const total = session.queue.length;
     const pct = Math.round(((session.index + 1) / total) * 100);
     root.innerHTML = `
@@ -154,9 +183,10 @@
         <div class="session-topbar">
           <button class="session-circle-btn" type="button" data-review="quit" aria-label="End session" title="End session"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
           <div class="session-heading">
-            <strong>${esc(srs.primaryTopic(entry))}</strong>
+            <strong>${difficultMode ? '★ Difficult · ' : ''}${esc(srs.primaryTopic(entry))}</strong>
             <span>${esc(entry.category)}, ${session.index + 1} of ${total}</span>
           </div>
+          ${window.DD_DIFFICULT.starHtml(entry, 'session-circle-btn session-star')}
           <button class="session-circle-btn" type="button" data-review="fullscreen" aria-label="Toggle fullscreen" title="Fullscreen"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
         </div>
         <div class="session-progress" role="progressbar" aria-label="Review progress" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${session.index + 1}"><span style="width:${pct}%"></span></div>
@@ -164,6 +194,7 @@
           ${session.revealed ? `
           <p class="session-prompt-small" ${direction === 'de-en' ? 'lang="de" translate="no"' : ''}>${wordHtml(prompt, direction === 'de-en')}</p>
           <p class="session-word session-answer" ${direction === 'en-de' ? 'lang="de" translate="no"' : ''}>${wordHtml(answer, direction === 'en-de')}</p>
+          ${perfekt ? `<p class="session-perfekt" lang="de" translate="no"><span class="session-perfekt-label">Perfekt</span> ${esc(perfekt)} <button class="session-perfekt-listen" type="button" data-review="perfekt-audio" aria-label="Listen to Perfekt form ${esc(perfekt)}"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" focusable="false"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16 9c1.2 1.6 1.2 4.4 0 6M18.5 6.5c2.4 3.2 2.4 7.8 0 11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></p>` : ''}
           <button class="session-listen" type="button" data-review="audio"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16 9c1.2 1.6 1.2 4.4 0 6M18.5 6.5c2.4 3.2 2.4 7.8 0 11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg> Listen</button>` : `
           <p class="session-kicker">${direction === 'en-de' ? 'Say it in German' : 'What does it mean in English?'}</p>
           <p class="session-word session-prompt" ${direction === 'de-en' ? 'lang="de" translate="no"' : ''}>${wordHtml(prompt, direction === 'de-en')}</p>`}
@@ -184,8 +215,13 @@
       window.DD_SPEECH.play(entry.german, { rate: 0.9, voice: '' },
         text => { root.querySelector('#session-status').textContent = text; });
     });
+    root.querySelector('[data-review=perfekt-audio]')?.addEventListener('click', () => {
+      if (perfekt) window.DD_SPEECH.play(perfekt, { rate: 0.9, voice: '' },
+        text => { root.querySelector('#session-status').textContent = text; });
+    });
     root.querySelectorAll('[data-choice]').forEach(button =>
-      button.addEventListener('click', () => choose(button.dataset.choice, Number(button.dataset.days || 0))));
+      button.addEventListener('click', () => choose(button.dataset.choice,
+        Number(button.dataset.days || button.dataset.spacing || 0))));
     if (session.revealed) root.querySelector('[data-choice="repeat"]')?.focus();
     else root.querySelector('[data-review=reveal]')?.focus();
   }
@@ -205,6 +241,11 @@
       if (!GRADE_DAYS.includes(days)) return;
       state[key] = srs.scheduleDays(existing, days);
       session.counts.days[days] = (session.counts.days[days] || 0) + 1;
+    } else if (choice === 'repeat-fixed') {
+      if (!REPEAT_FIXED.includes(days)) return;
+      state[key] = srs.scheduleRepeat(existing);
+      session.counts.repeatFixed[days] = (session.counts.repeatFixed[days] || 0) + 1;
+      session.queue = srs.requeueAfter(session.queue, session.index, entry, days);
     } else if (choice === 'repeat') {
       state[key] = srs.scheduleRepeat(existing);
       session.counts.repeat += 1;
@@ -233,8 +274,8 @@
           ${body}
         </div>
         <div class="session-below session-summary-actions">
-          <button class="session-show" type="button" data-review="again">Review more</button>
-          <a class="session-back" href="./review.html">Back to setup</a>
+          <button class="session-show" type="button" data-review="again">${difficultMode ? 'Practice difficult again' : 'Review more'}</button>
+          <a class="session-back" href="${difficultMode ? './difficult.html' : './review.html'}">${difficultMode ? 'Back to difficult words' : 'Back to setup'}</a>
         </div>
         <p class="status session-status" role="status" aria-live="polite" id="session-status"></p>
       </div>`;
@@ -246,22 +287,26 @@
 
   function summary() {
     if (cloudConfig) cloudSync('after session');
-    const totals = srs.stats(pool(), state);
-    const counts = session ? session.counts : { superHard: 0, repeat: 0, days: {} };
+    const totals = srs.stats(difficultMode ? difficultEntries() : pool(), state);
+    const counts = session ? session.counts
+      : { superHard: 0, repeat: 0, repeatFixed: {}, days: {} };
+    const fixedSummary = Object.keys(counts.repeatFixed || {}).sort((a, b) => a - b)
+      .map(n => `${counts.repeatFixed[n]} Repeat ${n}`).join(' · ');
     const daySummary = Object.keys(counts.days).sort((a, b) => a - b)
       .map(n => `${counts.days[n]} → ${n} ${n === '1' ? 'day' : 'days'}`).join(' · ');
     root.innerHTML = summaryHtml('Session complete', `
-          <p><strong>${session ? session.reviewed : 0} cards reviewed</strong> · ${counts.superHard} Super hard · ${counts.repeat} Repeat${daySummary ? ' · ' + daySummary : ''}.</p>
-          <p class="muted">${totals.due} words still due today in your selected topics · ${totals.learned} learned so far · ${totals.fresh} new words remaining. Come back tomorrow — the gaps are what make it stick.</p>`);
+          <p><strong>${session ? session.reviewed : 0} cards reviewed</strong> · ${counts.superHard} Super hard · ${counts.repeat} Repeat ↗${fixedSummary ? ' · ' + fixedSummary : ''}${daySummary ? ' · ' + daySummary : ''}.</p>
+          <p class="muted">${totals.due} words still due today ${difficultMode ? 'in your difficult list' : 'in your selected topics'} · ${totals.learned} learned so far · ${totals.fresh} new words remaining. Come back tomorrow — the gaps are what make it stick.</p>`);
     session = null;
     wireSummary();
   }
 
   function emptySummary() {
     session = null;
-    root.innerHTML = summaryHtml('Nothing due right now', `
-          <p class="muted">Every word in your selected topics is scheduled for a later day.
-          Pick more topics on the setup page, or come back tomorrow.</p>`);
+    root.innerHTML = summaryHtml(difficultMode ? 'No difficult words yet' : 'Nothing due right now', `
+          <p class="muted">${difficultMode
+            ? 'Star words anywhere on the site — vocabulary, forms, or during a review — and they will collect here for focused practice.'
+            : 'Every word in your selected topics is scheduled for a later day. Pick more topics on the setup page, or come back tomorrow.'}</p>`);
     wireSummary();
   }
 
@@ -273,6 +318,8 @@
       reveal();
     } else if (session.revealed && KEY_DAYS[event.key]) {
       choose('days', KEY_DAYS[event.key]);
+    } else if (session.revealed && KEY_REPEAT_FIXED[event.key.toLowerCase()]) {
+      choose('repeat-fixed', KEY_REPEAT_FIXED[event.key.toLowerCase()]);
     } else if (session.revealed && (event.key === 'r' || event.key === 'R')) {
       choose('repeat');
     } else if (session.revealed && (event.key === 's' || event.key === 'S')) {
@@ -287,7 +334,8 @@
   function progressPayload() {
     return {
       app: 'deutsch-daily-srs', version: 1,
-      exportedAt: new Date().toISOString(), state, selection
+      exportedAt: new Date().toISOString(), state, selection,
+      difficult: window.DD_DIFFICULT.load()
     };
   }
 
@@ -316,6 +364,14 @@
         if (!syncCore.progressPayloadProblem(pulled.data.payload)) {
           state = srs.mergeStates(state, pulled.data.payload.state).state;
           saveState();
+          if (pulled.data.payload.difficult) {
+            const merged = difficultCore.mergeDifficult(
+              window.DD_DIFFICULT.load(), pulled.data.payload.difficult);
+            mergingDifficult = true;
+            window.DD_DIFFICULT.save(merged.map);
+            mergingDifficult = false;
+            window.DD_DIFFICULT.refreshStars(merged.map);
+          }
           const remoteTopics = pulled.data.payload.selection &&
             Array.isArray(pulled.data.payload.selection.topics)
             ? pulled.data.payload.selection.topics : [];
@@ -358,6 +414,7 @@
   });
   window.addEventListener('pagehide', pushOnLeave);
 
+  document.addEventListener('dd-difficult-changed', () => { if (!mergingDifficult) scheduleCloudSync(); });
   startSession();
   if (cloudConfig) cloudSync('page open');
 })();

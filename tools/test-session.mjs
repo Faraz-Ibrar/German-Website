@@ -28,12 +28,14 @@ vm.runInNewContext(sessionSrc, sandbox);
 const session = sandbox.window.DD_SESSION;
 assert.ok(session, 'session.js exports DD_SESSION helpers');
 
-check('grading buttons are exactly Super hard, Repeat, 1/2/4/6/8/16/30 days', () => {
+check('grading buttons: Super hard, Repeat 4/8/12, Repeat gradual, 1/2/4/6/8/16/30 days', () => {
   assert.deepEqual([...session.GRADE_DAYS], [1, 2, 4, 6, 8, 16, 30]);
   const html = session.gradeButtonsHtml(4);
   const buttons = html.match(/<button[^>]*data-choice=/g) || [];
-  assert.equal(buttons.length, 9);
-  for (const label of ['Super hard', 'Repeat', 'aria-label="1 day"', 'aria-label="2 days"',
+  assert.equal(buttons.length, 12);
+  assert.deepEqual([...session.REPEAT_FIXED], [4, 8, 12]);
+  for (const label of ['Super hard', 'Repeat 4', 'Repeat 8', 'Repeat 12', 'Repeat ↗',
+    'data-spacing="4"', 'data-spacing="8"', 'data-spacing="12"', 'aria-label="1 day"', 'aria-label="2 days"',
     'aria-label="4 days"', 'aria-label="6 days"', 'aria-label="8 days"',
     'aria-label="16 days"', 'aria-label="30 days"']) {
     assert.ok(html.includes(label), 'missing button: ' + label);
@@ -63,8 +65,8 @@ check('article colouring: der/die/das spans, plain otherwise', () => {
 check('no key labels on grading buttons', () => {
   const html = session.gradeButtonsHtml(8);
   assert.ok(!/key/i.test(html), 'button HTML must not mention keys');
-  assert.ok(html.includes('after 2 cards'), 'Super hard hint kept');
-  assert.ok(html.includes('after 8 cards'), 'Repeat hint updates with spacing');
+  assert.ok(html.includes('after 2'), 'Super hard hint kept');
+  assert.ok(html.includes('after 8'), 'gradual Repeat hint updates with spacing');
 });
 
 check('queue builds only from the saved topic selection', () => {
@@ -111,10 +113,12 @@ check('review.html is setup-only and Start navigates to session.html', () => {
 });
 
 check('all pages cache-bust styles.css and theme.js', () => {
-  for (const page of ['index.html', 'vocabulary.html', 'forms.html', 'review.html', 'session.html']) {
+  for (const page of ['index.html', 'vocabulary.html', 'forms.html', 'review.html', 'session.html', 'difficult.html']) {
     const html = readFileSync(new URL('../docs/' + page, import.meta.url), 'utf8');
     assert.ok(html.includes('styles.css?v='), page + ' styles.css not cache-busted');
     assert.ok(html.includes('theme.js?v='), page + ' theme.js not cache-busted');
+    assert.ok(html.includes('20270101a'), page + ' current cache-bust version');
+    assert.ok(!html.includes('20261230'), page + ' no stale cache-bust');
   }
 });
 

@@ -1,4 +1,5 @@
-/* Spaced-repetition core: SM-2-style scheduling + interleaved queue
+/* Spaced-repetition core: FSRS-4.5 (Anki's algorithm) underneath
+ * Faraz's explicit day buttons + interleaved queue
  * building. Pure functions, no DOM, so they can be unit-tested in Node.
  * Browser: window.DD_SRS. Node: module.exports. */
 (function (global) {
@@ -18,6 +19,99 @@
 
   function newCard() {
     return { ease: 2.5, interval: 0, reps: 0, lapses: 0, due: 0, last: 0, updatedAt: 0 };
+  }
+
+
+  /* ---- FSRS-4.5 (the algorithm Anki uses) ----
+     Each card carries fsrs:{stability, difficulty, lastReview,
+     reviews} alongside the day-button fields. Stability = days until
+     recall probability drops to the desired retention (0.9);
+     difficulty 1 (easy) .. 10 (hard); retrievability R is the
+     predicted recall chance right now. Faraz's explicit day choice
+     still sets the due date; FSRS state updates underneath, orders
+     difficult practice (lowest R first) and is shown on the
+     difficult page. Default FSRS-4.5 weights w[0..16]:
+       S0(G)=w[G-1]; D0(G)=w4-(G-3)*w5
+       R(t,S)=(1+(19/81)*t/S)^-0.5 ; interval(0.9)=S
+       recall: S'=S*(e^w8*(11-D)*S^-w9*(e^(w10*(1-R))-1)*hp*eb+1)
+       forget: S'=w11*D^-w12*((S+1)^w13-1)*e^(w14*(1-R)), capped at S
+       D'=w7*D0(3)+(1-w7)*(D-w6*(G-3)) (mean reversion). */
+  var FSRS_W = [0.4872, 1.4003, 3.7145, 13.8206, 5.1618, 1.2298,
+    0.8975, 0.031, 1.6474, 0.1367, 1.0461, 2.1072, 0.0793, 0.3246,
+    1.587, 0.2272, 2.8755];
+  var FSRS_FACTOR = 19 / 81, FSRS_DECAY = -0.5, DESIRED_RETENTION = 0.9;
+
+  function clampFsrs(value, min, max) { return Math.min(max, Math.max(min, value)); }
+  function fsrsInitialStability(grade) { return FSRS_W[grade - 1]; }
+  function fsrsInitialDifficulty(grade) {
+    return clampFsrs(FSRS_W[4] - (grade - 3) * FSRS_W[5], 1, 10);
+  }
+  function fsrsRetrievabilityAt(elapsedDays, stability) {
+    if (!stability || stability <= 0) return 0;
+    return Math.pow(1 + FSRS_FACTOR * Math.max(0, elapsedDays) / stability, FSRS_DECAY);
+  }
+  function fsrsInterval(stability, retention) {
+    var r = retention || DESIRED_RETENTION;
+    return stability / FSRS_FACTOR * (Math.pow(r, 1 / FSRS_DECAY) - 1);
+  }
+  function fsrsNextDifficulty(difficulty, grade) {
+    var next = difficulty - FSRS_W[6] * (grade - 3);
+    return clampFsrs(FSRS_W[7] * fsrsInitialDifficulty(3) + (1 - FSRS_W[7]) * next, 1, 10);
+  }
+  function fsrsRecallStability(difficulty, stability, retrievability, grade) {
+    var hardPenalty = grade === 2 ? FSRS_W[15] : 1;
+    var easyBonus = grade === 4 ? FSRS_W[16] : 1;
+    return stability * (Math.exp(FSRS_W[8]) * (11 - difficulty) *
+      Math.pow(stability, -FSRS_W[9]) *
+      (Math.exp(FSRS_W[10] * (1 - retrievability)) - 1) *
+      hardPenalty * easyBonus + 1);
+  }
+  function fsrsForgetStability(difficulty, stability, retrievability) {
+    var next = FSRS_W[11] * Math.pow(difficulty, -FSRS_W[12]) *
+      (Math.pow(stability + 1, FSRS_W[13]) - 1) *
+      Math.exp(FSRS_W[14] * (1 - retrievability));
+    return Math.min(next, stability);
+  }
+
+  /* Grade mapping for the day buttons: Repeat/Super hard = Again(1),
+     1-2 days = Hard(2), 4-8 days = Good(3), 16-30 days = Easy(4). */
+  function fsrsGradeForDays(days) {
+    return days <= 2 ? 2 : days <= 8 ? 3 : 4;
+  }
+
+  /* Advance a card's FSRS state for a 1..4 grade. Existing records
+     without fsrs state gain it on their next grade (seeded from the
+     current interval when there is one); nothing is lost. */
+  function fsrsUpdate(card, grade, now) {
+    var stamp = now == null ? Date.now() : now;
+    var prev = card && card.fsrs;
+    if (!prev || !(prev.stability > 0)) {
+      var seeded = card && card.interval > 0 && card.last;
+      return {
+        stability: seeded ? Math.max(0.1, card.interval) : fsrsInitialStability(grade),
+        difficulty: fsrsInitialDifficulty(grade),
+        lastReview: stamp, reviews: 1
+      };
+    }
+    var elapsed = Math.max(0, (stamp - (prev.lastReview || stamp)) / DAY);
+    var r = fsrsRetrievabilityAt(elapsed, prev.stability);
+    var difficulty = fsrsNextDifficulty(prev.difficulty || fsrsInitialDifficulty(3), grade);
+    var stability = grade === 1
+      ? fsrsForgetStability(difficulty, prev.stability, r)
+      : fsrsRecallStability(difficulty, prev.stability, r, grade);
+    return {
+      stability: Math.max(0.1, stability), difficulty: difficulty,
+      lastReview: stamp, reviews: (prev.reviews || 0) + 1
+    };
+  }
+
+  /* Predicted recall chance (0..1) for a stored card right now;
+     null when the word has never been reviewed. */
+  function fsrsRetrievability(card, now) {
+    if (!card || !card.fsrs || !(card.fsrs.stability > 0)) return null;
+    var stamp = now == null ? Date.now() : now;
+    var elapsed = Math.max(0, (stamp - (card.fsrs.lastReview || stamp)) / DAY);
+    return fsrsRetrievabilityAt(elapsed, card.fsrs.stability);
   }
 
   /* Grade a card: 0 Again, 1 Hard, 2 Good, 3 Easy.
@@ -50,6 +144,7 @@
     }
     next.interval = Math.max(1, next.interval);
     next.due = today + next.interval * DAY;
+    next.fsrs = fsrsUpdate(card, quality + 1, now);
     return next;
   }
 
@@ -65,7 +160,8 @@
     return {
       ease: card.ease || 2.5, interval: n, reps: (card.reps || 0) + 1,
       lapses: card.lapses || 0, due: today + n * DAY, last: today,
-      updatedAt: now == null ? Date.now() : now
+      updatedAt: now == null ? Date.now() : now,
+      fsrs: fsrsUpdate(card, fsrsGradeForDays(n), now)
     };
   }
 
@@ -74,7 +170,8 @@
     return {
       ease: card.ease || 2.5, interval: 1, reps: card.reps || 0,
       lapses: (card.lapses || 0) + 1, due: today + DAY, last: today,
-      updatedAt: now == null ? Date.now() : now
+      updatedAt: now == null ? Date.now() : now,
+      fsrs: fsrsUpdate(card, 1, now)
     };
   }
 
@@ -104,7 +201,12 @@
     return !!card && typeof card === 'object' &&
       ['ease','interval','reps','lapses','due','last'].every(function (k) {
         return card[k] == null || (typeof card[k] === 'number' && isFinite(card[k]));
-      });
+      }) &&
+      (card.fsrs == null || (typeof card.fsrs === 'object' && !Array.isArray(card.fsrs) &&
+        ['stability','difficulty','lastReview','reviews'].every(function (k) {
+          return card.fsrs[k] == null ||
+            (typeof card.fsrs[k] === 'number' && isFinite(card.fsrs[k]));
+        })));
   }
 
   /* Merge an imported state into local state, word by word: whichever
@@ -225,6 +327,55 @@
     return size === Infinity ? queue : queue.slice(0, size);
   }
 
+
+  /* Difficult-words practice queue: only the given entries, due (or
+     new) words first, ordered by lowest FSRS retrievability so the
+     words closest to being forgotten come first; confusable and
+     same-topic neighbours are kept apart where the order allows. */
+  function buildDifficultQueue(entries, state, options) {
+    var opts = options || {};
+    var today = dayStart(opts.now);
+    var annotated = entries.map(function (entry) {
+      var card = state[keyFor(entry)];
+      var r = fsrsRetrievability(card, opts.now);
+      return {
+        entry: entry,
+        /* Bucket 0: due and reviewed (weakest memory first);
+           1: new, never reviewed; 2: scheduled for later. */
+        bucket: !card || !card.last ? 1 : card.due <= today ? 0 : 2,
+        retrievability: r == null ? 0 : r,
+        addedAt: (opts.addedAt && opts.addedAt[keyFor(entry)]) || 0
+      };
+    });
+    annotated.sort(function (a, b) {
+      if (a.bucket !== b.bucket) return a.bucket - b.bucket;
+      if (a.retrievability !== b.retrievability) {
+        return a.retrievability - b.retrievability;
+      }
+      return a.addedAt - b.addedAt;
+    });
+    var pool = annotated.map(function (item) { return item.entry; });
+    var out = [];
+    while (pool.length) {
+      var prev = out[out.length - 1];
+      var index = 0;
+      if (prev) {
+        index = pool.findIndex(function (card) {
+          return primaryTopic(card) !== primaryTopic(prev) && !confusable(card, prev);
+        });
+        if (index === -1) {
+          index = pool.findIndex(function (card) { return !confusable(card, prev); });
+        }
+        if (index === -1) index = 0;
+        /* Do not let anti-clustering bury the most-forgotten words:
+           only look a few places ahead for a better neighbour. */
+        if (index > 4) index = 0;
+      }
+      out.push(pool.splice(index, 1)[0]);
+    }
+    return out;
+  }
+
   function stats(entries, state, now) {
     var today = dayStart(now);
     var due = 0, learned = 0, fresh = 0;
@@ -246,7 +397,17 @@
     stats: stats, primaryTopic: primaryTopic, scheduleDays: scheduleDays,
     scheduleRepeat: scheduleRepeat, repeatSpacing: repeatSpacing,
     SUPER_HARD_SPACING: SUPER_HARD_SPACING, requeueAfter: requeueAfter,
-    mergeStates: mergeStates, validCard: validCard
+    mergeStates: mergeStates, validCard: validCard,
+    FSRS_W: FSRS_W, DESIRED_RETENTION: DESIRED_RETENTION,
+    fsrsInitialStability: fsrsInitialStability,
+    fsrsInitialDifficulty: fsrsInitialDifficulty,
+    fsrsRetrievabilityAt: fsrsRetrievabilityAt,
+    fsrsInterval: fsrsInterval, fsrsNextDifficulty: fsrsNextDifficulty,
+    fsrsRecallStability: fsrsRecallStability,
+    fsrsForgetStability: fsrsForgetStability,
+    fsrsGradeForDays: fsrsGradeForDays, fsrsUpdate: fsrsUpdate,
+    fsrsRetrievability: fsrsRetrievability,
+    buildDifficultQueue: buildDifficultQueue
   };
   global.DD_SRS = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
