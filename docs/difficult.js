@@ -9,7 +9,15 @@
   const core = window.DD_DIFFICULT_CORE;
   const list = document.querySelector('#difficult-list');
   const search = document.querySelector('#difficult-search');
+  const category = document.querySelector('#difficult-category');
+  const topic = document.querySelector('#difficult-topic');
   const sort = document.querySelector('#difficult-sort');
+  const revealButton = document.querySelector('#difficult-reveal');
+  const hideButton = document.querySelector('#difficult-hide');
+  /* Same word-type groups, in the same order, as vocabulary.js. */
+  const categories = ['Days of the week','Months','Seasons','Nouns','Verbs','Adjectives','Small words','Numbers'];
+  const open = new Set();   // SRS keys whose German is revealed
+  let visibleKeys = [];
   const count = document.querySelector('#difficult-count');
   const status = document.querySelector('#difficult-status');
   const practice = document.querySelector('#difficult-practice');
@@ -52,13 +60,11 @@
     const card = state[srs.keyFor(entry)];
     const recall = srs.fsrsRetrievability(card);
     if (!card || !card.fsrs) {
-      return `<span class="difficult-stat">${dueText(card)}</span>` +
-        '<span class="difficult-stat muted">FSRS starts after your first grade</span>';
+      return esc(dueText(card)) + ' · FSRS starts after your first grade';
     }
-    return `<span class="difficult-stat">Stability <strong>${card.fsrs.stability.toFixed(1)}d</strong></span>` +
-      `<span class="difficult-stat">Difficulty <strong>${card.fsrs.difficulty.toFixed(1)}/10</strong></span>` +
-      `<span class="difficult-stat">Recall now <strong>${Math.round((recall ?? 0) * 100)}%</strong></span>` +
-      `<span class="difficult-stat">${dueText(card)}</span>`;
+    return `Stability <strong>${card.fsrs.stability.toFixed(1)}d</strong> · ` +
+      `Difficulty <strong>${card.fsrs.difficulty.toFixed(1)}/10</strong> · ` +
+      `Recall now <strong>${Math.round((recall ?? 0) * 100)}%</strong> · ${esc(dueText(card))}`;
   }
 
   function difficultEntries() {
@@ -69,11 +75,57 @@
       .map(entry => ({ entry, addedAt: map[srs.keyFor(entry)].addedAt || 0 }));
   }
 
+  /* Word-type / topic filters like Vocabulary, but the counts are
+     difficult words only, and only groups/topics present are listed. */
+  function populateFilters(all) {
+    const keep = (select, values, allLabel) => {
+      const current = select.value;
+      select.innerHTML = '';
+      select.add(new Option(allLabel, 'All'));
+      values.forEach(([name, n]) => select.add(new Option(`${name} (${n})`, name)));
+      select.value = [...select.options].some(o => o.value === current) ? current : 'All';
+    };
+    keep(category, categories
+      .map(name => [name, all.filter(({ entry }) => entry.category === name).length])
+      .filter(([, n]) => n > 0), 'All word types');
+    keep(topic, (window.DD_VOCAB_TOPIC_NAMES || [])
+      .map(name => [name, all.filter(({ entry }) => entry.topics.includes(name)).length])
+      .filter(([, n]) => n > 0), 'All topics');
+  }
+
+  function rowHtml({ entry }) {
+    const key = srs.keyFor(entry);
+    const perfekt = perfektFor(entry);
+    const revealed = open.has(key);
+    return `<tr>
+      <th scope="row">${esc(entry.english)}
+        <span class="revision-note">${esc(srs.primaryTopic(entry))}</span>
+        <span class="revision-note difficult-stats-line">${statsHtml(entry)}</span></th>
+      <td><div class="revision-disclosure">
+        <button class="btn" type="button" data-eye="${esc(key)}" aria-expanded="${revealed}" aria-label="${revealed ? 'Hide' : 'Reveal'} German for ${esc(entry.english)}">${revealed ? 'Hide' : 'Show'}</button>
+        <span lang="de" translate="no" ${revealed ? '' : 'hidden'}>${articleHtml(entry.german)}</span></div>
+        ${perfekt && revealed ? `<span class="revision-note difficult-perfekt" lang="de" translate="no">Perfekt: ${esc(perfekt)}</span>` : ''}</td>
+      <td><div class="difficult-sound">
+        <button class="btn" type="button" data-listen="${esc(entry.german)}" aria-label="Play German pronunciation for ${esc(entry.english)}">🔊</button>
+        ${perfekt ? `<button class="btn difficult-perfekt-listen" type="button" data-listen="${esc(perfekt)}" aria-label="Listen to Perfekt form ${esc(perfekt)}">${SPEAKER} Perfekt</button>` : ''}
+      </div></td>
+      <td><div class="difficult-cell">
+        ${window.DD_DIFFICULT.starHtml(entry)}
+        <button class="btn difficult-remove" type="button" data-remove="${esc(key)}" data-german="${esc(entry.german)}">Remove</button>
+      </div></td>
+    </tr>`;
+  }
+
   function render() {
     const all = difficultEntries();
+    populateFilters(all);
     const query = search.value.trim().toLocaleLowerCase('de');
     let rows = all.filter(({ entry }) =>
-      !query || (entry.german + ' ' + entry.english).toLocaleLowerCase('de').includes(query));
+      (category.value === 'All' || entry.category === category.value) &&
+      (topic.value === 'All' || entry.topics.includes(topic.value)) &&
+      (!query || (entry.german + ' ' + entry.english).toLocaleLowerCase('de').includes(query)));
+    /* Sort applies inside each word-type group, so the page keeps the
+       Vocabulary grouping while weakest/recent/A–Z still order rows. */
     if (sort.value === 'recent') rows.sort((a, b) => b.addedAt - a.addedAt);
     else if (sort.value === 'az') {
       rows.sort((a, b) => a.entry.german.localeCompare(b.entry.german, 'de'));
@@ -82,13 +134,15 @@
         (srs.fsrsRetrievability(state[srs.keyFor(a.entry)]) ?? 0) -
         (srs.fsrsRetrievability(state[srs.keyFor(b.entry)]) ?? 0));
     }
+    visibleKeys = rows.map(({ entry }) => srs.keyFor(entry));
     count.textContent = all.length
-      ? `${all.length} difficult ${all.length === 1 ? 'word' : 'words'}` +
-        (query ? ` · ${rows.length} matching your search` : '')
+      ? `${rows.length} of ${all.length} difficult ${all.length === 1 ? 'word' : 'words'}`
       : '';
     practice.classList.toggle('is-disabled', !all.length);
     practice.setAttribute('aria-disabled', String(!all.length));
     clearButton.disabled = !all.length;
+    revealButton.disabled = !rows.length;
+    hideButton.disabled = !rows.length;
     if (!all.length) {
       list.innerHTML = `<div class="difficult-empty">
         <p class="difficult-empty-star" aria-hidden="true">☆</p>
@@ -100,31 +154,30 @@
       return;
     }
     if (!rows.length) {
-      list.innerHTML = '<p class="empty">No difficult words match your search.</p>';
+      list.innerHTML = '<p class="empty">No difficult words match your search or filters.</p>';
       return;
     }
-    list.innerHTML = rows.map(({ entry }) => {
-      const perfekt = perfektFor(entry);
-      return `<article class="difficult-row">
-        ${window.DD_DIFFICULT.starHtml(entry)}
-        <div class="difficult-word">
-          <strong lang="de" translate="no">${articleHtml(entry.german)}</strong>
-          <span class="difficult-english">${esc(entry.english)}</span>
-          <small class="muted">${esc(srs.primaryTopic(entry))} · ${esc(entry.category)}</small>
-          ${perfekt ? `<small class="difficult-perfekt" lang="de" translate="no">Perfekt: ${esc(perfekt)}</small>` : ''}
-        </div>
-        <div class="difficult-stats">${statsHtml(entry)}</div>
-        <div class="difficult-actions">
-          <button class="btn difficult-listen" type="button" data-listen="${esc(entry.german)}" aria-label="Listen to ${esc(entry.german)}">${SPEAKER} Listen</button>
-          ${perfekt ? `<button class="btn difficult-listen" type="button" data-listen="${esc(perfekt)}" aria-label="Listen to Perfekt form ${esc(perfekt)}">${SPEAKER} Perfekt</button>` : ''}
-          <button class="btn difficult-remove" type="button" data-remove="${esc(srs.keyFor(entry))}" data-german="${esc(entry.german)}">Remove</button>
-        </div>
-      </article>`;
+    list.innerHTML = categories.map(name => {
+      const group = rows.filter(({ entry }) => entry.category === name);
+      if (!group.length) return '';
+      const formsButton = name === 'Verbs'
+        ? '<a class="btn primary vocab-forms-btn" href="./forms.html?type=verbs">View conjugations</a>'
+        : name === 'Adjectives'
+          ? '<a class="btn primary vocab-forms-btn" href="./forms.html?type=adjectives">View adjective forms</a>'
+          : '';
+      return `<section class="vocab-group"><div class="vocab-group-head"><h2>${esc(name)} <span class="muted small">${group.length}</span></h2>${formsButton}</div>` +
+        `<div class="vocab-scroll"><table class="revision-table difficult-table"><thead><tr>` +
+        '<th scope="col">English</th><th scope="col">German</th><th scope="col">Sound</th><th scope="col">Difficult</th>' +
+        `</tr></thead><tbody>${group.map(rowHtml).join('')}</tbody></table></div></section>`;
     }).join('');
   }
 
   search.addEventListener('input', render);
+  category.addEventListener('change', render);
+  topic.addEventListener('change', render);
   sort.addEventListener('change', render);
+  revealButton.addEventListener('click', () => { visibleKeys.forEach(k => open.add(k)); render(); });
+  hideButton.addEventListener('click', () => { visibleKeys.forEach(k => open.delete(k)); render(); });
   practice.addEventListener('click', event => {
     if (!difficultEntries().length) event.preventDefault();
   });
@@ -137,6 +190,14 @@
     status.textContent = 'Difficult list cleared. Review progress was not touched.';
   });
   list.addEventListener('click', event => {
+    const eye = event.target.closest('[data-eye]');
+    if (eye) {
+      const key = eye.dataset.eye;
+      open.has(key) ? open.delete(key) : open.add(key);
+      render();
+      list.querySelector(`[data-eye="${CSS.escape(key)}"]`)?.focus();
+      return;
+    }
     const listen = event.target.closest('[data-listen]');
     if (listen) {
       window.DD_SPEECH.play(listen.dataset.listen, { rate: 0.9, voice: '' },

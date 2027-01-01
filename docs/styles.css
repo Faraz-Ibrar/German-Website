@@ -1149,29 +1149,30 @@ body.forms-page .main { padding-block: 22px 40px; }
 .forms-perfekt-sound { width: 32px; height: 32px; flex: none; }
 .form-card-perfekt-value { display: inline-flex; align-items: center; gap: 8px; }
 
-/* Difficult page */
-.difficult-head {
-  display: flex; flex-wrap: wrap; gap: 16px;
-  align-items: flex-start; justify-content: space-between;
-}
-.difficult-head > div:first-child { max-width: 62ch; display: grid; gap: 8px; }
-.difficult-head-actions { flex: none; }
-.difficult-filters { grid-template-columns: 2fr 1fr; }
-.difficult-row {
-  display: grid; grid-template-columns: auto minmax(0, 1.2fr) minmax(0, 1fr) auto;
-  gap: 14px; align-items: center;
-  padding: 14px 16px; margin-top: 10px;
-  background: var(--surface-soft); border: 1px solid var(--line);
-  border-radius: 16px;
-}
-.difficult-word { display: grid; gap: 2px; min-width: 0; }
-.difficult-word strong { font: 600 1.25rem/1.2 var(--serif); overflow-wrap: anywhere; }
-.difficult-english { color: var(--muted); }
+/* Difficult page: same layout as the Vocabulary library (panel,
+   vocab-filters, vocab-toolbar, grouped revision-tables). Only the
+   extras are scoped here: a 4th filter, stats/topic notes, Perfekt
+   listen and Remove inside the Sound/Difficult columns. */
+.difficult-library > *, #difficult-list { min-width: 0; }
+.difficult-filters { grid-template-columns: 2fr 1fr 1fr 1fr; }
+.difficult-table thead th:first-child { width: 34%; }
+.difficult-table thead th:nth-child(3) { width: 104px; }
+.difficult-table thead th:last-child { width: 104px; }
+.difficult-table tbody :is(th, td) { overflow-wrap: normal; word-break: normal; }
+.difficult-stats-line strong { color: var(--deep); }
 .difficult-perfekt { color: var(--green); font-weight: 650; }
-.difficult-stats { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: .88rem; }
-.difficult-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
-.difficult-listen { display: inline-flex; align-items: center; gap: 6px; }
-.difficult-remove { color: var(--brick); }
+.difficult-sound, .difficult-cell {
+  display: grid; gap: 6px; justify-items: center;
+}
+.difficult-perfekt-listen {
+  display: inline-flex; align-items: center; gap: 5px;
+  min-height: 34px; padding: 4px 10px; font-size: .82rem; white-space: nowrap;
+}
+.difficult-perfekt-listen svg { width: 14px; height: 14px; }
+.difficult-remove {
+  min-height: 34px; padding: 4px 10px; font-size: .82rem;
+  color: var(--brick); white-space: nowrap;
+}
 .difficult-empty {
   text-align: center; padding: 44px 20px; display: grid; gap: 10px;
   justify-items: center; border: 1px dashed var(--line-strong);
@@ -1185,12 +1186,14 @@ body.forms-page .main { padding-block: 22px 40px; }
 :root[data-theme="dark"] .article-der { color: #8ec5f2; }
 :root[data-theme="dark"] .article-die { color: #f49a8d; }
 :root[data-theme="dark"] .article-das { color: #8fe3b0; }
-@media (max-width: 820px) {
-  .difficult-row { grid-template-columns: auto minmax(0, 1fr); }
-  .difficult-stats, .difficult-actions { grid-column: 2; justify-content: flex-start; }
+@media (max-width: 900px) {
+  .difficult-filters { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 650px) {
   .difficult-filters { grid-template-columns: 1fr; }
-  .difficult-head-actions { width: 100%; }
-  .difficult-head-actions .btn { flex: 1; text-align: center; }
+  /* Wider than Vocabulary's 420px so Sound/Difficult extras and whole
+     words fit; the vocab-scroll wrapper scrolls sideways, like vocab. */
+  .difficult-library .revision-table { min-width: 520px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .difficult-star { transition: none; }

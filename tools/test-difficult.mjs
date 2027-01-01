@@ -180,4 +180,26 @@ check('sync payloads carry difficult (review, session, difficult, import)', () =
   }
 });
 
+check('difficult page mirrors vocabulary page structure', () => {
+  const page = read('difficult.html');
+  for (const needle of ['vocab-library', 'vocab-kicker', 'vocab-filters',
+    'id="difficult-category"', 'id="difficult-topic"', 'id="difficult-sort"',
+    'vocab-toolbar', 'id="difficult-reveal"', 'id="difficult-hide"',
+    'Reveal all', 'Hide all', 'styles.css?v=20270101b', 'difficult.js?v=20270101b']) {
+    assert.ok(page.includes(needle), 'difficult.html: ' + needle);
+  }
+  const js = read('difficult.js');
+  for (const needle of ["'Days of the week','Months','Seasons','Nouns','Verbs','Adjectives','Small words','Numbers'",
+    'vocab-group-head', 'vocab-scroll', 'revision-table difficult-table',
+    'revision-disclosure', 'data-eye', '>English</th>', '>German</th>',
+    '>Sound</th>', '>Difficult</th>', 'View conjugations',
+    'difficult-perfekt-listen', 'populateFilters']) {
+    assert.ok(js.includes(needle), 'difficult.js: ' + needle);
+  }
+  assert.ok(!js.includes('difficult-row'), 'old card rows gone');
+  const css = read('styles.css');
+  assert.ok(css.includes('.difficult-filters { grid-template-columns: 2fr 1fr 1fr 1fr; }'));
+  assert.ok(css.includes('.difficult-library .revision-table { min-width: 520px; }'));
+});
+
 console.log(`\n${passed} difficult/FSRS checks passed`);

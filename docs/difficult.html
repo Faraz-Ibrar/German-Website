@@ -13,7 +13,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
   <link rel="manifest" href="./site.webmanifest">
   <script src="./theme.js?v=20270101a"></script>
-  <link rel="stylesheet" href="./styles.css?v=20270101a">
+  <link rel="stylesheet" href="./styles.css?v=20270101b">
   <script defer src="./speech.js"></script>
   <script defer src="./content.js"></script>
   <script defer src="./companion-vocabulary.js"></script>
@@ -24,7 +24,7 @@
   <script defer src="./srs-core.js?v=20270101a"></script>
   <script defer src="./sync-core.js?v=20270101a"></script>
   <script defer src="./difficult-core.js?v=20270101a"></script>
-  <script defer src="./difficult.js?v=20270101a"></script>
+  <script defer src="./difficult.js?v=20270101b"></script>
 </head>
 <body class="difficult-page">
   <a class="skip" href="#main">Skip to difficult words</a>
@@ -42,20 +42,16 @@
     </div>
   </header>
   <main id="main" class="wrap main">
-    <section class="panel pad stack" aria-labelledby="difficult-title">
-      <div class="difficult-head">
-        <div>
-          <p class="vocab-kicker">YOUR HARD WORDS</p>
-          <h1 id="difficult-title">★ Difficult words</h1>
-          <p class="muted">Every word you star — in Vocabulary, in the verb/adjective tables, or during a review — collects here. Practise only these, weakest memory first (FSRS, the algorithm Anki uses). Removing a word never deletes its review progress.</p>
-        </div>
-        <div class="actions difficult-head-actions">
-          <a class="btn primary" id="difficult-practice" href="./session.html?source=difficult">Practice difficult words</a>
-          <button class="btn" type="button" id="difficult-clear">Clear all</button>
-        </div>
+    <section class="panel pad stack vocab-library difficult-library" aria-labelledby="difficult-title">
+      <div>
+        <p class="vocab-kicker">YOUR HARD WORDS</p>
+        <h1 id="difficult-title">★ Difficult words</h1>
+        <p class="muted">Every word you star — in Vocabulary, in the verb/adjective tables, or during a review — collects here. Search, reveal the German and listen to its pronunciation. Practise only these, weakest memory first (FSRS, the algorithm Anki uses).</p>
       </div>
       <div class="vocab-filters difficult-filters">
         <label>Search German or English<input type="search" id="difficult-search" placeholder="Try Bahnhof or station"></label>
+        <label>Word type<select id="difficult-category"><option value="All">All word types</option></select></label>
+        <label>Topic<select id="difficult-topic"><option value="All">All topics</option></select></label>
         <label>Sort by
           <select id="difficult-sort">
             <option value="weakest">Weakest memory first (FSRS)</option>
@@ -64,7 +60,18 @@
           </select>
         </label>
       </div>
-      <p class="muted small" id="difficult-count" role="status"></p>
+      <p class="muted small">A word can appear in more than one topic. Removing a word from this list never deletes its review progress.</p>
+      <div class="actions">
+        <a class="btn primary" id="difficult-practice" href="./session.html?source=difficult">Practice difficult words</a>
+        <button class="btn" type="button" id="difficult-clear">Clear all</button>
+      </div>
+      <div class="vocab-toolbar">
+        <p id="difficult-count" role="status"></p>
+        <div class="actions">
+          <button class="btn" id="difficult-reveal" type="button">Reveal all</button>
+          <button class="btn" id="difficult-hide" type="button">Hide all</button>
+        </div>
+      </div>
       <div id="difficult-list"></div>
       <p id="difficult-status" role="status" aria-live="polite"></p>
       <details>
