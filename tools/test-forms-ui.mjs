@@ -78,6 +78,7 @@ sandbox.window = {
   DD_FORMS: germanForms,
   DD_VOCAB_TOPIC_NAMES: ['Home & household'],
   DD_SPEECH: { play() {} },
+  DD_LISTS: { buttonHtml: e => `<button data-lists-open="${e.german}|${e.english}">lists</button>` },
   DD_DIFFICULT: { starHtml: e => `<button data-difficult-toggle="${e.german}|${e.english}" aria-pressed="false">star</button>` }
 };
 vm.createContext(sandbox);
@@ -163,12 +164,12 @@ check('adjectives: desktop columns and mobile Komparativ cards', () => {
 check('cache-busting v=20270101a on forms assets and all pages', () => {
   for (const page of ['forms', 'index', 'vocabulary', 'review', 'session']) {
     const src = readFileSync(new URL(`../docs/${page}.html`, import.meta.url), 'utf8');
-    assert.match(src, /styles\.css\?v=20270101a/, page + ' styles');
+    assert.match(src, /styles\.css\?v=20270102a/, page + ' styles');
     assert.match(src, /theme\.js\?v=20270101a/, page + ' theme');
     assert.doesNotMatch(src, /20261230/, page + ' no stale version');
   }
   const formsHtml = readFileSync(new URL('../docs/forms.html', import.meta.url), 'utf8');
-  assert.match(formsHtml, /forms\.js\?v=20270101a/);
+  assert.match(formsHtml, /forms\.js\?v=20270102a/);
 });
 
 check('responsive split at 900px in CSS', () => {

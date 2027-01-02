@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8faf5">
+  <meta name="description" content="Your word lists — Difficult, Exam, Verbs, Daily speaking, Favorites and your own custom lists. Practise each Anki-style.">
+  <title>My lists | Deutsch Daily</title>
+  <link rel="icon" href="./favicon.ico" sizes="any">
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="./favicon-16.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
+  <link rel="manifest" href="./site.webmanifest">
+  <script src="./theme.js?v=20270101a"></script>
+  <link rel="stylesheet" href="./styles.css?v=20270102a">
+  <script defer src="./speech.js"></script>
+  <script defer src="./content.js"></script>
+  <script defer src="./companion-vocabulary.js"></script>
+  <script defer src="./additional-vocabulary.js"></script>
+  <script defer src="./vocabulary-topics.js"></script>
+  <script defer src="./vocab-entries.js"></script>
+  <script defer src="./german-forms.js?v=20270101a"></script>
+  <script defer src="./srs-core.js?v=20270101a"></script>
+  <script defer src="./sync-core.js?v=20270102a"></script>
+  <script defer src="./difficult-core.js?v=20270101a"></script>
+  <script defer src="./lists-core.js?v=20270102a"></script>
+  <script defer src="./lists-sync.js?v=20270102a"></script>
+  <script defer src="./lists.js?v=20270102a"></script>
+</head>
+<body class="difficult-page">
+  <a class="skip" href="#main">Skip to lists</a>
+  <header class="top"><div class="wrap top-inner">
+    <a class="brand" href="./index.html"><span>Deutsch <em>Daily</em><small>GERMAN A1 PRACTICE</small></span></a>
+    <nav aria-label="Main navigation">
+      <a href="./index.html">Practice</a><a href="./index.html#plan">Study plan</a>
+      <a href="./vocabulary.html">Vocabulary</a><a href="./review.html">Review</a>
+      <a href="./lists.html" aria-current="page">☰ Lists <span class="nav-badge" data-difficult-badge hidden></span></a>
+      <a href="./index.html#progress">Progress</a>
+    </nav></div></header>
+
+  <main id="main" class="wrap main">
+    <section class="panel pad stack vocab-library" aria-labelledby="lists-title">
+      <div><p class="vocab-kicker">YOUR WORD LISTS</p><h1 id="lists-title">☰ My lists</h1>
+      <p class="muted">Separate words into sections and practise each one Anki-style, weakest memory first. Add words from Vocabulary, the verb/adjective tables, or during a review — tap the ☰ list button next to any word. A word can live in many lists; progress is shared everywhere.</p></div>
+      <form id="lists-create" class="lists-create">
+        <label>New list name<input type="text" id="lists-new-name" maxlength="60" placeholder="e.g. Travel, B1 exam, Work"></label>
+        <label>Colour<span class="lists-colors" id="lists-new-colors"></span></label>
+        <button class="btn primary" type="submit">Create list</button>
+      </form>
+      <div id="lists-grid" class="lists-grid"></div>
+      <p id="lists-status" role="status" aria-live="polite"></p>
+    </section>
+  </main>
+  <footer class="wrap footer"><span>Deutsch Daily · German A1</span><span>Lists sync with your review progress</span></footer>
+</body></html>

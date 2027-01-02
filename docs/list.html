@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8faf5">
+  <meta name="description" content="One of your Deutsch Daily word lists — search, reveal, listen, practise weakest first.">
+  <title>Word list | Deutsch Daily</title>
+  <link rel="icon" href="./favicon.ico" sizes="any">
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="./favicon-16.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
+  <link rel="manifest" href="./site.webmanifest">
+  <script src="./theme.js?v=20270101a"></script>
+  <link rel="stylesheet" href="./styles.css?v=20270102a">
+  <script defer src="./speech.js"></script>
+  <script defer src="./content.js"></script>
+  <script defer src="./companion-vocabulary.js"></script>
+  <script defer src="./additional-vocabulary.js"></script>
+  <script defer src="./vocabulary-topics.js"></script>
+  <script defer src="./vocab-entries.js"></script>
+  <script defer src="./german-forms.js?v=20270101a"></script>
+  <script defer src="./srs-core.js?v=20270101a"></script>
+  <script defer src="./sync-core.js?v=20270102a"></script>
+  <script defer src="./difficult-core.js?v=20270101a"></script>
+  <script defer src="./lists-core.js?v=20270102a"></script>
+  <script defer src="./lists-sync.js?v=20270102a"></script>
+  <script defer src="./list.js?v=20270102a"></script>
+</head>
+<body class="difficult-page">
+  <a class="skip" href="#main">Skip to lists</a>
+  <header class="top"><div class="wrap top-inner">
+    <a class="brand" href="./index.html"><span>Deutsch <em>Daily</em><small>GERMAN A1 PRACTICE</small></span></a>
+    <nav aria-label="Main navigation">
+      <a href="./index.html">Practice</a><a href="./index.html#plan">Study plan</a>
+      <a href="./vocabulary.html">Vocabulary</a><a href="./review.html">Review</a>
+      <a href="./lists.html">☰ Lists <span class="nav-badge" data-difficult-badge hidden></span></a>
+      <a href="./index.html#progress">Progress</a>
+    </nav></div></header>
+
+  <main id="main" class="wrap main">
+    <section class="panel pad stack vocab-library difficult-library" aria-labelledby="list-title">
+      <div><p class="vocab-kicker"><a href="./lists.html">← All lists</a></p>
+      <h1 id="list-title"><span class="lists-dot lists-dot-big" id="list-dot"></span> <span id="list-name">List</span></h1>
+      <p class="muted" id="list-sub">Search, reveal the German and listen. Practise only these words, weakest memory first (FSRS).</p></div>
+      <div class="vocab-filters difficult-filters">
+        <label>Search German or English<input type="search" id="list-search" placeholder="Try Bahnhof or station"></label>
+        <label>Word type<select id="list-category"><option value="All">All word types</option></select></label>
+        <label>Topic<select id="list-topic"><option value="All">All topics</option></select></label>
+        <label>Sort by<select id="list-sort">
+          <option value="weakest">Weakest memory first (FSRS)</option>
+          <option value="recent">Recently added</option><option value="az">German A–Z</option>
+        </select></label>
+      </div>
+      <p class="muted small">Removing a word from this list never deletes its review progress or its place in other lists.</p>
+      <div class="actions">
+        <a class="btn primary" id="list-practice" href="./session.html">Practice this list</a>
+        <button class="btn" type="button" id="list-clear">Clear list</button>
+        <button class="btn" type="button" id="list-rename">Rename / colour</button>
+        <button class="btn warm" type="button" id="list-delete" hidden>Delete list</button>
+      </div>
+      <form id="list-edit" class="lists-create" hidden>
+        <label>List name<input type="text" id="list-edit-name" maxlength="60"></label>
+        <label>Colour<span class="lists-colors" id="list-edit-colors"></span></label>
+        <button class="btn primary" type="submit">Save</button>
+      </form>
+      <div class="vocab-toolbar"><p id="list-count" role="status"></p>
+        <div class="actions"><button class="btn" id="list-reveal" type="button">Reveal all</button>
+        <button class="btn" id="list-hide" type="button">Hide all</button></div></div>
+      <div id="list-words"></div>
+      <p id="list-status" role="status" aria-live="polite"></p>
+    </section>
+  </main>
+  <footer class="wrap footer"><span>Deutsch Daily · German A1</span><span>Lists sync with your review progress</span></footer>
+</body></html>

@@ -98,6 +98,14 @@
         }
       }
     }
+    if (payload.lists != null) {
+      if (typeof payload.lists !== 'object' || Array.isArray(payload.lists) ||
+          !payload.lists.lists || typeof payload.lists.lists !== 'object' ||
+          !payload.lists.members || typeof payload.lists.members !== 'object') {
+        return 'Progress data has damaged word lists.';
+      }
+      if (Object.keys(payload.lists.lists).length > 500) return 'Progress data has too many lists.';
+    }
     if (payload.selection != null &&
         (typeof payload.selection !== 'object' || Array.isArray(payload.selection))) {
       return 'Progress data has damaged settings.';

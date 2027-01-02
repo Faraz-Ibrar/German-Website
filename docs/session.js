@@ -79,7 +79,13 @@
     if (parsed && Array.isArray(parsed.topics)) selection = parsed;
   } catch { /* no saved selection */ }
 
-  const difficultMode = new URLSearchParams(location.search).get('source') === 'difficult';
+  const params = new URLSearchParams(location.search);
+  const listId = params.get('source') === 'list' ? (params.get('id') || 'difficult')
+    : params.get('source') === 'difficult' ? 'difficult' : null;
+  const difficultMode = !!listId;
+  const listMeta = listId && window.DD_LISTS
+    ? window.DD_LISTS.visibleLists().find(l => l.id === listId) : null;
+  const listName = listMeta ? listMeta.name : 'Difficult';
   const difficultCore = window.DD_DIFFICULT_CORE;
   /* No topics chosen yet: the setup page is where that happens.
      Difficult practice needs no topic selection. */
@@ -112,7 +118,7 @@
   }
   function pool() { return selectedEntries(entries, selection.topics); }
   function difficultEntries() {
-    const active = new Set(difficultCore.activeKeys(window.DD_DIFFICULT.load()));
+    const active = new Set(window.DD_LISTS.activeKeys(listId));
     return entries.filter(entry => active.has(srs.keyFor(entry)));
   }
 
@@ -138,7 +144,7 @@
   function startSession() {
     let queue;
     if (difficultMode) {
-      const map = window.DD_DIFFICULT.load();
+      const map = window.DD_LISTS.memberMap(listId);
       const addedAt = {};
       Object.keys(map).forEach(key => { addedAt[key] = map[key].addedAt || 0; });
       queue = srs.buildDifficultQueue(difficultEntries(), state, { addedAt });
@@ -183,10 +189,11 @@
         <div class="session-topbar">
           <button class="session-circle-btn" type="button" data-review="quit" aria-label="End session" title="End session"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
           <div class="session-heading">
-            <strong>${difficultMode ? '★ Difficult · ' : ''}${esc(srs.primaryTopic(entry))}</strong>
+            <strong>${difficultMode ? esc(listName) + ' · ' : ''}${esc(srs.primaryTopic(entry))}</strong>
             <span>${esc(entry.category)}, ${session.index + 1} of ${total}</span>
           </div>
           ${window.DD_DIFFICULT.starHtml(entry, 'session-circle-btn session-star')}
+          ${window.DD_LISTS.buttonHtml(entry, 'session-circle-btn session-lists-btn')}
           <button class="session-circle-btn" type="button" data-review="fullscreen" aria-label="Toggle fullscreen" title="Fullscreen"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
         </div>
         <div class="session-progress" role="progressbar" aria-label="Review progress" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${session.index + 1}"><span style="width:${pct}%"></span></div>
@@ -274,8 +281,8 @@
           ${body}
         </div>
         <div class="session-below session-summary-actions">
-          <button class="session-show" type="button" data-review="again">${difficultMode ? 'Practice difficult again' : 'Review more'}</button>
-          <a class="session-back" href="${difficultMode ? './difficult.html' : './review.html'}">${difficultMode ? 'Back to difficult words' : 'Back to setup'}</a>
+          <button class="session-show" type="button" data-review="again">${difficultMode ? 'Practice this list again' : 'Review more'}</button>
+          <a class="session-back" href="${difficultMode ? './list.html?id=' + encodeURIComponent(listId) : './review.html'}">${difficultMode ? 'Back to ' + esc(listName) + ' list' : 'Back to setup'}</a>
         </div>
         <p class="status session-status" role="status" aria-live="polite" id="session-status"></p>
       </div>`;
@@ -296,16 +303,16 @@
       .map(n => `${counts.days[n]} → ${n} ${n === '1' ? 'day' : 'days'}`).join(' · ');
     root.innerHTML = summaryHtml('Session complete', `
           <p><strong>${session ? session.reviewed : 0} cards reviewed</strong> · ${counts.superHard} Super hard · ${counts.repeat} Repeat ↗${fixedSummary ? ' · ' + fixedSummary : ''}${daySummary ? ' · ' + daySummary : ''}.</p>
-          <p class="muted">${totals.due} words still due today ${difficultMode ? 'in your difficult list' : 'in your selected topics'} · ${totals.learned} learned so far · ${totals.fresh} new words remaining. Come back tomorrow — the gaps are what make it stick.</p>`);
+          <p class="muted">${totals.due} words still due today ${difficultMode ? 'in this list' : 'in your selected topics'} · ${totals.learned} learned so far · ${totals.fresh} new words remaining. Come back tomorrow — the gaps are what make it stick.</p>`);
     session = null;
     wireSummary();
   }
 
   function emptySummary() {
     session = null;
-    root.innerHTML = summaryHtml(difficultMode ? 'No difficult words yet' : 'Nothing due right now', `
+    root.innerHTML = summaryHtml(difficultMode ? 'No words in this list yet' : 'Nothing due right now', `
           <p class="muted">${difficultMode
-            ? 'Star words anywhere on the site — vocabulary, forms, or during a review — and they will collect here for focused practice.'
+            ? 'Add words anywhere on the site — tap the ☰ list button in vocabulary, forms, or during a review — and they will collect here for focused practice.'
             : 'Every word in your selected topics is scheduled for a later day. Pick more topics on the setup page, or come back tomorrow.'}</p>`);
     wireSummary();
   }
@@ -335,7 +342,7 @@
     return {
       app: 'deutsch-daily-srs', version: 1,
       exportedAt: new Date().toISOString(), state, selection,
-      difficult: window.DD_DIFFICULT.load()
+      difficult: window.DD_DIFFICULT.load(), lists: window.DD_LISTS.load()
     };
   }
 
@@ -371,6 +378,12 @@
             window.DD_DIFFICULT.save(merged.map);
             mergingDifficult = false;
             window.DD_DIFFICULT.refreshStars(merged.map);
+          }
+          if (pulled.data.payload.lists) {
+            mergingDifficult = true;
+            window.DD_LISTS.save(window.DD_LISTS_CORE.mergeStores(
+              window.DD_LISTS.load(), pulled.data.payload.lists));
+            mergingDifficult = false;
           }
           const remoteTopics = pulled.data.payload.selection &&
             Array.isArray(pulled.data.payload.selection.topics)
@@ -415,6 +428,7 @@
   window.addEventListener('pagehide', pushOnLeave);
 
   document.addEventListener('dd-difficult-changed', () => { if (!mergingDifficult) scheduleCloudSync(); });
+  document.addEventListener('dd-lists-changed', () => { if (!mergingDifficult) scheduleCloudSync(); });
   startSession();
   if (cloudConfig) cloudSync('page open');
 })();

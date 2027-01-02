@@ -154,7 +154,7 @@ check('Perfekt audio markup: forms desktop/mobile + session line', () => {
 check('star accessible everywhere + nav badge + difficult page', () => {
   for (const page of ['index.html', 'vocabulary.html', 'review.html', 'forms.html', 'difficult.html']) {
     const html = read(page);
-    assert.ok(html.includes('href="./difficult.html"'), page + ' nav link');
+    assert.ok(html.includes('href="./lists.html"'), page + ' nav link');
     assert.ok(html.includes('data-difficult-badge'), page + ' badge');
     assert.ok(html.includes('difficult-core.js?v=20270101a'), page + ' core loaded');
   }
@@ -185,7 +185,7 @@ check('difficult page mirrors vocabulary page structure', () => {
   for (const needle of ['vocab-library', 'vocab-kicker', 'vocab-filters',
     'id="difficult-category"', 'id="difficult-topic"', 'id="difficult-sort"',
     'vocab-toolbar', 'id="difficult-reveal"', 'id="difficult-hide"',
-    'Reveal all', 'Hide all', 'styles.css?v=20270101b', 'difficult.js?v=20270101b']) {
+    'Reveal all', 'Hide all', 'styles.css?v=20270102a', 'difficult.js?v=20270102a']) {
     assert.ok(page.includes(needle), 'difficult.html: ' + needle);
   }
   const js = read('difficult.js');

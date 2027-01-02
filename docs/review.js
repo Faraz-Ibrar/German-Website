@@ -79,7 +79,7 @@
         <div class="actions">
           <button class="btn primary" type="submit" ${pool.length ? '' : 'disabled'}>Start review</button>
           <a class="btn" href="./session.html?source=difficult">★ Practice difficult words (<span data-difficult-count>0</span>)</a>
-          <a class="btn" href="./difficult.html">Difficult list</a>
+          <a class="btn" href="./lists.html">My lists</a>
           <a class="btn" href="./vocabulary.html">Back to vocabulary</a>
         </div>
       </form>`;
@@ -119,7 +119,7 @@
     return {
       app: 'deutsch-daily-srs', version: 1,
       exportedAt: new Date().toISOString(), state, selection,
-      difficult: window.DD_DIFFICULT.load()
+      difficult: window.DD_DIFFICULT.load(), lists: window.DD_LISTS.load()
     };
   }
   function exportPayload() {
@@ -171,6 +171,10 @@
         window.DD_DIFFICULT.load(), parsed.difficult);
       window.DD_DIFFICULT.save(merged.map);
       difficultNote = ` Difficult list merged: ${merged.added} added, ${merged.removed} removed.`;
+    }
+    if (parsed.lists && typeof parsed.lists === 'object') {
+      window.DD_LISTS.save(window.DD_LISTS_CORE.mergeStores(window.DD_LISTS.load(), parsed.lists));
+      difficultNote += ' Lists merged.';
     }
     if (parsed.selection && Array.isArray(parsed.selection.topics)) {
       selection.topics = [...new Set([...selection.topics, ...parsed.selection.topics])];
@@ -274,6 +278,12 @@
         const result = srs.mergeStates(state, pulled.data.payload.state);
         state = result.state;
         saveState();
+        if (pulled.data.payload.lists) {
+          mergingDifficult = true;
+          window.DD_LISTS.save(window.DD_LISTS_CORE.mergeStores(
+            window.DD_LISTS.load(), pulled.data.payload.lists));
+          mergingDifficult = false;
+        }
         if (pulled.data.payload.difficult) {
           mergingDifficult = true;
           window.DD_DIFFICULT.save(window.DD_DIFFICULT_CORE.mergeDifficult(

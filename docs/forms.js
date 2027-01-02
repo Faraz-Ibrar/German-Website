@@ -67,7 +67,7 @@
   }
 
   function wordCell(entry, irregular, note) {
-    return `<span class="forms-word-cell">${soundButton(entry)}${window.DD_DIFFICULT.starHtml(entry)}<span class="forms-word-copy">` +
+    return `<span class="forms-word-cell">${soundButton(entry)}${window.DD_DIFFICULT.starHtml(entry)}${window.DD_LISTS.buttonHtml(entry)}<span class="forms-word-copy">` +
       `<span class="forms-word-line"><strong lang="de" translate="no">${esc(entry.german)}</strong></span>` +
       `<small class="forms-english" translate="yes">${esc(entry.english)}</small>` +
       (note ? `<span class="revision-note">${esc(note)}</span>` : '') +
@@ -152,7 +152,7 @@
       ['er/sie/es', 2], ['sie/Sie', 5]
     ].map(([label, i]) => gridCell(label, presentHtml(c.present[i], c.separable))).join('');
     return `<article class="form-card${expanded ? ' is-open' : ''}">` +
-      `<div class="form-card-head">${soundButton(entry)}${window.DD_DIFFICULT.starHtml(entry)}` +
+      `<div class="form-card-head">${soundButton(entry)}${window.DD_DIFFICULT.starHtml(entry)}${window.DD_LISTS.buttonHtml(entry)}` +
       `<button class="form-card-toggle" type="button" aria-expanded="${expanded}" aria-controls="${panelId}">` +
       `<span class="form-card-word"><strong lang="de" translate="no">${esc(entry.german)}</strong>` +
       `<small translate="yes">${esc(entry.english)}</small></span>` +
@@ -171,7 +171,7 @@
     const grid = gridCell('Komparativ', esc(f.comparative)) +
       gridCell('Superlativ', `<strong>${esc(f.superlative)}</strong>`);
     return `<article class="form-card${expanded ? ' is-open' : ''}">` +
-      `<div class="form-card-head">${soundButton(entry)}${window.DD_DIFFICULT.starHtml(entry)}` +
+      `<div class="form-card-head">${soundButton(entry)}${window.DD_DIFFICULT.starHtml(entry)}${window.DD_LISTS.buttonHtml(entry)}` +
       `<button class="form-card-toggle" type="button" aria-expanded="${expanded}" aria-controls="${panelId}">` +
       `<span class="form-card-word"><strong lang="de" translate="no">${esc(entry.german)}</strong>` +
       `<small translate="yes">${esc(entry.english)}</small></span>` +

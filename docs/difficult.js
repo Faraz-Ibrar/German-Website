@@ -110,7 +110,7 @@
         ${perfekt ? `<button class="btn difficult-perfekt-listen" type="button" data-listen="${esc(perfekt)}" aria-label="Listen to Perfekt form ${esc(perfekt)}">${SPEAKER} Perfekt</button>` : ''}
       </div></td>
       <td><div class="difficult-cell">
-        ${window.DD_DIFFICULT.starHtml(entry)}
+        ${window.DD_DIFFICULT.starHtml(entry)}${window.DD_LISTS.buttonHtml(entry)}
         <button class="btn difficult-remove" type="button" data-remove="${esc(key)}" data-german="${esc(entry.german)}">Remove</button>
       </div></td>
     </tr>`;
@@ -229,7 +229,7 @@
     return {
       app: 'deutsch-daily-srs', version: 1,
       exportedAt: new Date().toISOString(), state, selection,
-      difficult: window.DD_DIFFICULT.load()
+      difficult: window.DD_DIFFICULT.load(), lists: window.DD_LISTS.load()
     };
   }
 
@@ -243,12 +243,16 @@
         if (data && data.payload && !syncCore.progressPayloadProblem(data.payload)) {
           state = srs.mergeStates(state, data.payload.state).state;
           try { localStorage.setItem(STATE_KEY, JSON.stringify(state)); } catch { /* ignore */ }
+          merging = true;
           if (data.payload.difficult) {
-            merging = true;
             window.DD_DIFFICULT.save(core.mergeDifficult(
               window.DD_DIFFICULT.load(), data.payload.difficult).map);
-            merging = false;
           }
+          if (data.payload.lists) {
+            window.DD_LISTS.save(window.DD_LISTS_CORE.mergeStores(
+              window.DD_LISTS.load(), data.payload.lists));
+          }
+          merging = false;
         }
       } else if (pulled.status !== 404) return;
       await fetch(cloudConfig.url + '/progress', {
@@ -259,6 +263,7 @@
     } catch { /* offline: local list is safe, next visit resyncs */ }
   }
 
+  document.addEventListener('dd-lists-changed', () => { render(); if (!merging && cloudConfig) { clearTimeout(syncTimer); syncTimer = setTimeout(cloudSync, 3000); } });
   document.addEventListener('dd-difficult-changed', () => {
     render();
     if (!merging && cloudConfig) {
